@@ -1,36 +1,34 @@
 /**
- * Live preview: the edited entry among its neighbours, typeset like a
- * printed two-column dictionary page with guide words in the running head.
- * Unsaved edits appear immediately. (Full paged output arrives in phase 2.)
+ * Live page preview: the edited entry among its neighbours, laid out by the
+ * real paginator with the project's page settings (columns, fonts, guide
+ * words, footnotes, figures). Unsaved edits appear after a short pause.
+ * Page numbers are estimated; the book preview (F5) paginates the whole book.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { sourceLanguage, targetLanguages, type EntryDoc } from '@shared/types';
-import { formatNumber } from '@shared/lang/numerals';
-import { isRtlLanguage } from '@shared/lang/sortKey';
+import type { EntryDoc, MediaInfo } from '@shared/types';
+import type { PlanInput } from '@shared/layout/plan';
 import { useApp } from '../stores/app';
 import { api } from '../lib/api';
-import { makeRenderContext, renderEntryHtml, renderFootnotesHtml } from '@shared/layout/entryHtml';
+import { PagedBook } from './book/PagedBook';
 
-const BEFORE = 4;
-const AFTER = 9;
-const ENTRIES_PER_PAGE = 14; // rough estimate for the page number shown
+const BEFORE = 12;
+const AFTER = 30;
 
 export function PagePreview() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const info = useApp((s) => s.info);
   const entries = useApp((s) => s.entries);
   const selectedId = useApp((s) => s.selectedId);
   const doc = useApp((s) => s.doc);
   const select = useApp((s) => s.select);
   const [neighbours, setNeighbours] = useState<EntryDoc[]>([]);
+  const [media, setMedia] = useState<MediaInfo[]>([]);
+  const perPage = useRef(20);
 
-  const windowIds = useMemo(() => {
-    const ids = entries.map((e) => e.id);
-    const i = selectedId ? ids.indexOf(selectedId) : -1;
-    if (i < 0) return ids.slice(0, AFTER);
-    return ids.slice(Math.max(0, i - BEFORE), i + AFTER);
-  }, [entries, selectedId]);
+  const pos = selectedId ? entries.findIndex((e) => e.id === selectedId) : -1;
+  const from = Math.max(0, pos - BEFORE);
+  const windowIds = useMemo(() => entries.slice(from, (pos < 0 ? 0 : pos) + AFTER).map((e) => e.id), [entries, from, pos]);
 
   useEffect(() => {
     let live = true;
@@ -40,50 +38,48 @@ export function PagePreview() {
     return () => { live = false; clearTimeout(h); };
   }, [windowIds]);
 
+  // The edited entry replaces its stored version (live edits).
+  const docs = useMemo(() => {
+    let list = neighbours.map((n) => (doc && n.id === doc.id ? doc : n));
+    if (doc && !list.some((n) => n.id === doc.id)) list = [...list, doc];
+    return list.filter((d) => d.headword.trim());
+  }, [neighbours, doc]);
+
+  const mediaKey = docs.flatMap((d) => d.images.map((i) => i.mediaId)).join(',');
+  useEffect(() => {
+    const ids = mediaKey ? [...new Set(mediaKey.split(','))] : [];
+    if (!ids.length) { setMedia([]); return; }
+    void api('media:info', ids).then(setMedia);
+  }, [mediaKey]);
+
+  const allChapters = useMemo(() => [...new Set(entries.map((e) => e.chapter))], [entries]);
+
+  const input = useMemo((): PlanInput | null => {
+    if (!info || !docs.length) return null;
+    const prev = from > 0 ? entries[from - 1]?.chapter : undefined;
+    const startAt = Math.max(1, Math.floor(from / perPage.current) + 1);
+    return {
+      settings: info.settings, fields: info.fields, frontMatter: info.frontMatter, entries: docs, media,
+      layout: { ...info.layout, bodyOnRecto: false, numbering: { ...info.layout.numbering, startAt } },
+      includeFrontMatter: false, includeIndexes: false,
+      continuesChapter: prev, allChapters,
+    };
+  }, [info, docs, media, from, entries, allChapters]);
+
   if (!info) return null;
-  const src = sourceLanguage(info.settings);
-  const ctx = makeRenderContext({
-    sourceLang: src, targetLangs: targetLanguages(info.settings), fields: info.fields,
-    showRoot: info.settings.showRoot, activeId: selectedId ?? undefined,
-  });
-
-  // Replace the stored version of the edited entry with the live one.
-  let pageDocs = neighbours.map((n) => (doc && n.id === doc.id ? doc : n));
-  if (doc && !pageDocs.some((n) => n.id === doc.id)) pageDocs = [...pageDocs, doc];
-  pageDocs = pageDocs.filter((d) => d.headword.trim());
-
-  const first = pageDocs[0]?.headword ?? '';
-  const last = pageDocs.at(-1)?.headword ?? '';
-  const chapter = entries.find((e) => e.id === selectedId)?.chapter ?? entries[0]?.chapter ?? '';
-  const pos = Math.max(0, entries.findIndex((e) => e.id === selectedId));
-  const pageNo = formatNumber(Math.floor(pos / ENTRIES_PER_PAGE) + 1, ctx.numerals);
-  const html = pageDocs.map((d) => renderEntryHtml(d, ctx)).join('');
-  const notes = renderFootnotesHtml(pageDocs, ctx);
-  const dir = isRtlLanguage(src) ? 'rtl' : 'ltr';
-
   return (
     <aside className="preview-pane" aria-label={t('preview.title')}>
-      <div className="preview-scroll">
-        <div className="page" dir={dir} lang={src}>
-          <header className="running-head">
-            <span className="guide">{first}</span>
-            <span className="chapter-mark">{chapter}</span>
-            <span className="guide">{last}</span>
-          </header>
-          <div
-            className="page-body"
-            onClick={(e) => {
-              const id = (e.target as HTMLElement).closest('article')?.getAttribute('data-id');
-              if (id && id !== selectedId) void select(id);
-            }}
-            dangerouslySetInnerHTML={{ __html: html }}
-          />
-          {notes && <footer className="page-notes" dangerouslySetInnerHTML={{ __html: notes }} />}
-          <div className="folio">{pageNo}</div>
-          <div className="thumb" style={{ top: `${12 + (pos / Math.max(1, entries.length)) * 70}%` }}>{chapter}</div>
-        </div>
+      <div className="preview-head">
+        <span>{t('preview.title')}</span>
+        <span className="spacer" />
+        <button type="button" className="btn small" onClick={() => useApp.getState().setDialog('layout')}>{t('book.layout')}</button>
+        <button type="button" className="btn small" onClick={() => useApp.getState().setDialog('book')}>{t('book.preview')}</button>
       </div>
-      <p className="preview-note" lang={i18n.language}>{t('preview.note')}</p>
+      <PagedBook input={input} scale="fit" activeId={selectedId} followActive debounce={350}
+        emptyText={t('list.empty')}
+        onResult={(r) => { if (r && r.pages.length) perPage.current = Math.max(4, docs.length / r.pages.length); }}
+        onEntryClick={(id) => { if (id !== selectedId) void select(id); }} />
+      <p className="preview-note">{t('preview.note')}</p>
     </aside>
   );
 }

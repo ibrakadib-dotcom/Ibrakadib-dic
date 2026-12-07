@@ -4,6 +4,7 @@ import { CONTENT_STRINGS } from '@shared/i18n/content';
 const fr: Strings = {
   app: { name: 'Lexicon Studio', tagline: 'Rédiger, mettre en page et publier des dictionnaires bilingues et trilingues' },
   menu: {
+    book: 'Livre', layout: 'Mise en page…', frontMatter: 'Pages liminaires et index…', bookPreview: 'Aperçu du livre', export: 'Exporter…',
     file: 'Fichier', edit: 'Édition', entry: 'Entrée', view: 'Affichage', tools: 'Outils', help: 'Aide',
     newProject: 'Nouveau projet…', openProject: 'Ouvrir un projet…', closeProject: 'Fermer le projet', projectSettings: 'Paramètres du projet…',
     newEntry: 'Nouvelle entrée', deleteEntry: "Supprimer l'entrée", undo: 'Annuler', redo: 'Rétablir', find: 'Rechercher',
@@ -18,6 +19,7 @@ const fr: Strings = {
   status: { draft: 'Brouillon', review: 'En révision', approved: 'Validée' },
   list: { empty: 'Aucune entrée. Ajoutez la première.', noMatch: 'Aucun résultat.', ai: 'Contient une suggestion IA non relue' },
   editor: {
+    images: 'Images', addImage: 'Ajouter une image…', imageSize: 'Largeur', caption: 'Légende', align: { start: 'Début', center: 'Centre', end: 'Fin' },
     noSelection: 'Choisissez une entrée dans la liste ou créez-en une.',
     headword: 'Entrée (vedette)', homonym: "N° d'homonyme", root: 'Racine', rootInvalid: 'Racine invalide',
     sortAs: 'Classer comme', sortAsHint: "Laisser vide pour classer d'après la vedette",
@@ -31,7 +33,7 @@ const fr: Strings = {
     statusLabel: 'Statut', created: 'Créée', updated: 'Modifiée',
   },
   relationTypes: CONTENT_STRINGS.fr.relationTypes,
-  preview: { title: 'Aperçu de la page', note: 'Aperçu provisoire — la mise en page complète arrive en phase 2', page: 'p.' },
+  preview: { title: 'Aperçu de la page', note: 'Mise en page réelle de l’article et de ses voisins — numéros de page estimés ; F5 pour l’aperçu du livre', page: 'p.' },
   welcome: {
     title: 'Lexicon Studio', subtitle: 'Commencez un nouveau dictionnaire ou ouvrez un projet existant',
     new: 'Nouveau projet', open: 'Ouvrir un projet…', recent: 'Projets récents', none: 'Aucun projet récent',
@@ -68,6 +70,46 @@ const fr: Strings = {
   },
   statusbar: { saved: 'Enregistré automatiquement {{t}}', saving: 'Enregistrement…', entries: '{{n}} entrées', shown: '{{n}} affichées sur {{t}}', error: "Erreur d'enregistrement : {{e}}" },
   keyboard: { title: 'Clavier arabe', close: 'Fermer', marks: 'Voyelles', hamza: 'Hamza', punct: 'Ponctuation', letters: 'Lettres' },
+  book: {
+    paginating: 'Mise en pages…', layout: 'Mise en page', preview: 'Aperçu du livre', pages: '{{n}} pages', goTo: 'Aller à la page',
+    frontMatter: 'Pages liminaires', indexes: 'Index inversés', cropMarks: 'Traits de coupe', spread: 'Double page',
+    fit: 'Ajuster', export: 'Exporter…', loading: 'Chargement des articles…',
+  },
+  layout: {
+    title: 'Mise en page', revert: 'Annuler les modifications', tabs: { page: 'Page et colonnes', text: 'Police et texte', heads: 'Titres courants et folios', notes: 'Notes et impression' },
+    paper: 'Format', custom: 'Format personnalisé', width: 'Largeur', height: 'Hauteur',
+    margins: 'Marges', top: 'Haut', bottom: 'Bas', inner: 'Petit fond (reliure)', outer: 'Grand fond',
+    mirrorHint: 'Marges en miroir : la reliure est à droite des pages impaires pour un livre arabe, à gauche pour un livre latin.',
+    columns: 'Colonnes', gap: 'Gouttière', rule: 'Filet entre les colonnes',
+    fontArabic: 'Police arabe', fontLatin: 'Police latine', fontSize: 'Corps du texte', lineHeight: 'Interlignage',
+    headwordScale: 'Agrandissement de l’entrée', entrySpacing: 'Espace entre articles', hangingIndent: 'Retrait suspendu', justify: 'Justifier',
+    fontsHint: 'L’import de polices (TTF/OTF) arrive en phase 3.',
+    runningHead: 'Titre courant avec mots-repères (premier et dernier article)', thumbIndex: 'Onglets sur la tranche',
+    chapterMode: 'Début de chaque lettre', chapterNewPage: 'Nouvelle page, grand titre', chapterInline: 'À la suite, titre dans la colonne',
+    bodyOnRecto: 'Le dictionnaire commence sur une page impaire', numbering: 'Pagination', folio: 'Position du folio',
+    folioBottom: 'En bas', folioTop: 'Dans le titre courant', startAt: 'Premier numéro du corps',
+    bodyNumerals: 'Chiffres du corps', frontNumerals: 'Chiffres des pages liminaires',
+    numerals: { western: 'Arabes 1 2 3', 'arabic-indic': 'Indo-arabes ١ ٢ ٣', roman: 'Romains i ii iii', 'roman-upper': 'Romains I II III', abjad: 'Abjad أ ب ج' },
+    footnotes: 'Numérotation des notes', footnotesPage: 'Recommence à 1 à chaque page', footnotesGlobal: 'Continue dans tout le livre',
+    pdf: 'PDF pour l’imprimeur', cropMarks: 'Traits de coupe', bleed: 'Fond perdu', noSample: 'Ajoutez des articles pour voir un échantillon.',
+  },
+  front: {
+    title_: 'Pages liminaires et index', tabs: { pages: 'Pages', title: 'Titre et copyright', texts: 'Introduction et mode d’emploi', indexes: 'Index inversés' },
+    pagesHint: 'Choisissez les pages qui précèdent le dictionnaire. La liste des abréviations est générée à partir des champs.',
+    titlePage: 'Page de titre', copyrightPage: 'Page de copyright et ISBN', introduction: 'Introduction', guide: 'Mode d’emploi',
+    symbols: 'Abréviations et symboles', toc: 'Table des matières',
+    title: 'Titre', subtitle: 'Sous-titre', authors: 'Auteurs', publisher: 'Éditeur', place: 'Lieu', year: 'Année',
+    edition: 'Édition', isbn: 'ISBN', isbnInvalid: 'ISBN invalide', copyright: 'Mention de copyright',
+    introductionText: 'Texte de l’introduction', guideText: 'Texte du mode d’emploi', textsHint: 'Séparez les paragraphes par une ligne vide.',
+    indexesHint: 'L’index inversé liste les mots de la langue cible par ordre alphabétique, avec l’entrée et sa page.',
+    indexFor: 'Index inversé : {{lang}}', indexColumns: 'Colonnes de l’index',
+  },
+  export: {
+    title: 'Exporter le dictionnaire', run: 'Exporter…', working: 'Export en cours…', done: 'Exporté ({{n}} pages).', reveal: 'Afficher le fichier',
+    pdf: 'PDF prêt à imprimer', docx: 'Document Word', pdfHint: 'Exactement la mise en page de l’aperçu, polices incorporées, traits de coupe et fond perdu en option.',
+    docxHint: 'Document modifiable : colonnes, mots-repères en en-tête, vraies notes, table des matières et index avec numéros de page mis à jour par Word.',
+    content: 'Contenu', approvedOnly: 'Articles validés seulement', chapters: 'Lettres', allChapters: 'Toutes les lettres',
+  },
   common: { ok: 'OK', cancel: 'Annuler', yes: 'Oui', no: 'Non', close: 'Fermer', delete: 'Supprimer' },
 };
 export default fr;

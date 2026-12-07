@@ -4,6 +4,7 @@ import { CONTENT_STRINGS } from '@shared/i18n/content';
 const en: Strings = {
   app: { name: 'Lexicon Studio', tagline: 'Write, typeset and publish bilingual and trilingual dictionaries' },
   menu: {
+    book: 'Book', layout: 'Page Layout…', frontMatter: 'Front Matter & Indexes…', bookPreview: 'Book Preview', export: 'Export…',
     file: 'File', edit: 'Edit', entry: 'Entry', view: 'View', tools: 'Tools', help: 'Help',
     newProject: 'New Project…', openProject: 'Open Project…', closeProject: 'Close Project', projectSettings: 'Project Settings…',
     newEntry: 'New Entry', deleteEntry: 'Delete Entry', undo: 'Undo', redo: 'Redo', find: 'Find',
@@ -18,6 +19,7 @@ const en: Strings = {
   status: { draft: 'Draft', review: 'In review', approved: 'Approved' },
   list: { empty: 'No entries yet. Add the first one.', noMatch: 'No matches.', ai: 'Has an unreviewed AI suggestion' },
   editor: {
+    images: 'Images', addImage: 'Add image…', imageSize: 'Width', caption: 'Caption', align: { start: 'Start', center: 'Center', end: 'End' },
     noSelection: 'Pick an entry from the list or create a new one.',
     headword: 'Headword', homonym: 'Homonym no.', root: 'Root', rootInvalid: 'Invalid root',
     sortAs: 'Sort as', sortAsHint: 'Leave empty to sort by the headword',
@@ -31,7 +33,7 @@ const en: Strings = {
     statusLabel: 'Status', created: 'Created', updated: 'Updated',
   },
   relationTypes: CONTENT_STRINGS.en.relationTypes,
-  preview: { title: 'Page preview', note: 'Preliminary preview — full page layout comes in phase 2', page: 'p.' },
+  preview: { title: 'Page preview', note: 'Real layout of the entry and its neighbours — page numbers are estimates; F5 previews the whole book', page: 'p.' },
   welcome: {
     title: 'Lexicon Studio', subtitle: 'Start a new dictionary or open an existing project',
     new: 'New project', open: 'Open project…', recent: 'Recent projects', none: 'No recent projects',
@@ -68,6 +70,46 @@ const en: Strings = {
   },
   statusbar: { saved: 'Auto-saved {{t}}', saving: 'Saving…', entries: '{{n}} entries', shown: 'Showing {{n}} of {{t}}', error: 'Save error: {{e}}' },
   keyboard: { title: 'Arabic keyboard', close: 'Close', marks: 'Vowel marks', hamza: 'Hamza', punct: 'Punctuation', letters: 'Letters' },
+  book: {
+    paginating: 'Paginating…', layout: 'Page layout', preview: 'Book preview', pages: '{{n}} pages', goTo: 'Go to page',
+    frontMatter: 'Front matter', indexes: 'Reverse indexes', cropMarks: 'Crop marks', spread: 'Two-page spread',
+    fit: 'Fit width', export: 'Export…', loading: 'Loading entries…',
+  },
+  layout: {
+    title: 'Page layout', revert: 'Discard changes', tabs: { page: 'Page & columns', text: 'Font & text', heads: 'Running heads & numbering', notes: 'Notes & print' },
+    paper: 'Paper size', custom: 'Custom size', width: 'Width', height: 'Height',
+    margins: 'Margins', top: 'Top', bottom: 'Bottom', inner: 'Inner (binding)', outer: 'Outer',
+    mirrorHint: 'Mirrored margins: the binding is on the right of odd pages in an Arabic book, on the left in a Latin-script book.',
+    columns: 'Columns', gap: 'Column gap', rule: 'Rule between columns',
+    fontArabic: 'Arabic font', fontLatin: 'Latin font', fontSize: 'Text size', lineHeight: 'Line spacing',
+    headwordScale: 'Headword scale', entrySpacing: 'Space between entries', hangingIndent: 'Hanging indent', justify: 'Justify text',
+    fontsHint: 'Importing your own fonts (TTF/OTF) comes in phase 3.',
+    runningHead: 'Running head with guide words (first and last entry)', thumbIndex: 'Thumb index on the page edge',
+    chapterMode: 'Each letter starts', chapterNewPage: 'On a new page with a large heading', chapterInline: 'Inline, with a heading in the column',
+    bodyOnRecto: 'Dictionary starts on a right-hand (odd) page', numbering: 'Page numbering', folio: 'Page number position',
+    folioBottom: 'Bottom of page', folioTop: 'In the running head', startAt: 'Body starts at page',
+    bodyNumerals: 'Body numerals', frontNumerals: 'Front matter numerals',
+    numerals: { western: 'Western 1 2 3', 'arabic-indic': 'Arabic-Indic ١ ٢ ٣', roman: 'Roman i ii iii', 'roman-upper': 'Roman I II III', abjad: 'Abjad أ ب ج' },
+    footnotes: 'Footnote numbering', footnotesPage: 'Restart at 1 on each page', footnotesGlobal: 'Continuous through the book',
+    pdf: 'Print-ready PDF', cropMarks: 'Crop marks', bleed: 'Bleed', noSample: 'Add entries to see a sample page.',
+  },
+  front: {
+    title_: 'Front matter & indexes', tabs: { pages: 'Pages', title: 'Title & copyright', texts: 'Introduction & user guide', indexes: 'Reverse indexes' },
+    pagesHint: 'Choose the pages that precede the dictionary. The list of abbreviations is generated from the project fields.',
+    titlePage: 'Title page', copyrightPage: 'Copyright & ISBN page', introduction: 'Introduction', guide: 'User guide',
+    symbols: 'Abbreviations & symbols', toc: 'Table of contents',
+    title: 'Title', subtitle: 'Subtitle', authors: 'Authors', publisher: 'Publisher', place: 'Place', year: 'Year',
+    edition: 'Edition', isbn: 'ISBN', isbnInvalid: 'Invalid ISBN', copyright: 'Copyright notice',
+    introductionText: 'Introduction text', guideText: 'User guide text', textsHint: 'Leave an empty line between paragraphs.',
+    indexesHint: 'A reverse index lists the target-language words alphabetically, with the headword and its page.',
+    indexFor: 'Reverse index: {{lang}}', indexColumns: 'Index columns',
+  },
+  export: {
+    title: 'Export dictionary', run: 'Export…', working: 'Exporting…', done: 'Exported ({{n}} pages).', reveal: 'Show file',
+    pdf: 'Print-ready PDF', docx: 'Word document', pdfHint: 'Exactly the layout of the preview, fonts embedded, optional crop marks and bleed.',
+    docxHint: 'Editable document: columns, guide words in the header, real footnotes, table of contents and indexes with page numbers Word updates.',
+    content: 'Content', approvedOnly: 'Approved entries only', chapters: 'Letters', allChapters: 'All letters',
+  },
   common: { ok: 'OK', cancel: 'Cancel', yes: 'Yes', no: 'No', close: 'Close', delete: 'Delete' },
 };
 export default en;

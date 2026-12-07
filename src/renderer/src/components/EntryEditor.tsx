@@ -15,6 +15,7 @@ import { useApp } from '../stores/app';
 import { api } from '../lib/api';
 import { langName } from '../lib/labels';
 import { FieldInput, TextInput } from './inputs';
+import { ImagesCard } from './EntryImages';
 
 const move = <T,>(arr: T[], i: number, d: number): T[] => {
   const j = i + d;
@@ -143,6 +144,8 @@ export function EntryEditor() {
           ＋ {t('editor.addFootnote')}
         </button>
       </section>
+
+      <ImagesCard doc={doc} lang={src} onChange={(images) => up({ images })} />
 
       {doc.updatedAt && (
         <p className="meta-line">

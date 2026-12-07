@@ -87,6 +87,14 @@ function buildNativeMenu(): void {
       { type: 'separator' },
       { label: 'New Entry', accelerator: 'Cmd+N', click: cmd('entry.new') },
     ] },
+    // No accelerators here: the window handles the (customizable) shortcuts itself.
+    { label: 'Book', submenu: [
+      { label: 'Page Layout…', click: cmd('book.layout') },
+      { label: 'Front Matter…', click: cmd('book.frontMatter') },
+      { type: 'separator' },
+      { label: 'Book Preview', click: cmd('book.preview') },
+      { label: 'Export…', click: cmd('book.export') },
+    ] },
     { role: 'editMenu' },
     { role: 'viewMenu' },
     { role: 'windowMenu' },

@@ -11,6 +11,7 @@ export const ACTION_LABEL: Record<ActionId, string> = {
   togglePreview: 'menu.preview', toggleTheme: 'menu.theme', quality: 'menu.quality', stats: 'menu.stats',
   settings: 'menu.projectSettings', newProject: 'menu.newProject', openProject: 'menu.openProject',
   statusDraft: 'status.draft', statusReview: 'status.review', statusApproved: 'status.approved',
+  layout: 'menu.layout', frontMatter: 'menu.frontMatter', bookPreview: 'menu.bookPreview', exportBook: 'menu.export',
 };
 
 export function ShortcutsDialog() {

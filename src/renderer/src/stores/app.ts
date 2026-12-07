@@ -15,7 +15,8 @@ import { api } from '../lib/api';
 /** One undoable change: the entry before and after (null = did not exist / deleted). */
 export interface Command { entryId: string; before: EntryDoc | null; after: EntryDoc | null }
 
-export type Dialog = null | 'newProject' | 'settings' | 'quality' | 'stats' | 'shortcuts' | 'about';
+export type Dialog = null | 'newProject' | 'settings' | 'quality' | 'stats' | 'shortcuts' | 'about'
+  | 'layout' | 'frontMatter' | 'export' | 'book';
 
 const AUTOSAVE_MS = 600;
 let timer: ReturnType<typeof setTimeout> | null = null;

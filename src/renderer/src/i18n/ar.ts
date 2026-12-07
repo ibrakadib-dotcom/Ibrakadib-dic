@@ -4,6 +4,7 @@ import { CONTENT_STRINGS } from '@shared/i18n/content';
 const ar = {
   app: { name: 'صانع المعاجم', tagline: 'تأليف المعاجم الثنائية والثلاثية اللغة وتنسيقها وإخراجها' },
   menu: {
+    book: 'الكتاب', layout: 'إعداد الصفحة…', frontMatter: 'صفحات الكتاب التمهيدية والفهارس…', bookPreview: 'معاينة الكتاب', export: 'تصدير…',
     file: 'ملف', edit: 'تحرير', entry: 'مدخل', view: 'عرض', tools: 'أدوات', help: 'مساعدة',
     newProject: 'مشروع جديد…', openProject: 'فتح مشروع…', closeProject: 'إغلاق المشروع', projectSettings: 'إعدادات المشروع…',
     newEntry: 'مدخل جديد', deleteEntry: 'حذف المدخل', undo: 'تراجع', redo: 'إعادة', find: 'بحث',
@@ -18,6 +19,7 @@ const ar = {
   status: { draft: 'مسودة', review: 'قيد المراجعة', approved: 'معتمد' },
   list: { empty: 'لا توجد مداخل بعد. أضف أول مدخل.', noMatch: 'لا نتائج مطابقة.', ai: 'فيه اقتراح من الذكاء الاصطناعي لم يُراجَع' },
   editor: {
+    images: 'الصور', addImage: 'إضافة صورة…', imageSize: 'العرض', caption: 'تعليق الصورة', align: { start: 'بداية', center: 'وسط', end: 'نهاية' },
     noSelection: 'اختر مدخلًا من القائمة أو أنشئ مدخلًا جديدًا.',
     headword: 'الكلمة المدخل', homonym: 'رقم المشترك', root: 'الجذر', rootInvalid: 'جذر غير صالح',
     sortAs: 'يُرتَّب كـ', sortAsHint: 'اتركه فارغًا ليُرتَّب المدخل حسب لفظه',
@@ -31,7 +33,7 @@ const ar = {
     statusLabel: 'الحالة', created: 'أُنشئ', updated: 'عُدِّل',
   },
   relationTypes: CONTENT_STRINGS.ar.relationTypes,
-  preview: { title: 'معاينة الصفحة', note: 'معاينة مبدئية — الإخراج الكامل للصفحات في المرحلة الثانية', page: 'ص' },
+  preview: { title: 'معاينة الصفحة', note: 'إخراج حقيقي للمدخل وجيرانه — أرقام الصفحات تقديرية؛ اضغط F5 لمعاينة الكتاب كاملًا', page: 'ص' },
   welcome: {
     title: 'صانع المعاجم', subtitle: 'ابدأ معجمًا جديدًا أو افتح مشروعًا موجودًا',
     new: 'مشروع جديد', open: 'فتح مشروع…', recent: 'المشاريع الأخيرة', none: 'لا مشاريع حديثة',
@@ -68,6 +70,46 @@ const ar = {
   },
   statusbar: { saved: 'محفوظ تلقائيًا {{t}}', saving: 'جارٍ الحفظ…', entries: '{{n}} مدخلًا', shown: 'المعروض {{n}} من {{t}}', error: 'خطأ في الحفظ: {{e}}' },
   keyboard: { title: 'لوحة المفاتيح العربية', close: 'إغلاق', marks: 'التشكيل', hamza: 'الهمزات', punct: 'علامات', letters: 'الحروف' },
+  book: {
+    paginating: 'جارٍ تقسيم الصفحات…', layout: 'إعداد الصفحة', preview: 'معاينة الكتاب', pages: '{{n}} صفحة', goTo: 'انتقل إلى صفحة',
+    frontMatter: 'الصفحات التمهيدية', indexes: 'الفهارس العكسية', cropMarks: 'علامات القص', spread: 'صفحتان متقابلتان',
+    fit: 'ملاءمة العرض', export: 'تصدير…', loading: 'جارٍ تحميل المداخل…',
+  },
+  layout: {
+    title: 'إعداد الصفحة', revert: 'تجاهل التغييرات', tabs: { page: 'الصفحة والأعمدة', text: 'الخط والنص', heads: 'الرؤوس والترقيم', notes: 'الحواشي والطباعة' },
+    paper: 'مقاس الورق', custom: 'مقاس مخصص', width: 'العرض', height: 'الارتفاع',
+    margins: 'الهوامش', top: 'أعلى', bottom: 'أسفل', inner: 'جهة التجليد', outer: 'الجهة الخارجية',
+    mirrorHint: 'الهوامش متقابلة: جهة التجليد يمين الصفحات الفردية في الكتب العربية ويسارها في الكتب اللاتينية.',
+    columns: 'عدد الأعمدة', gap: 'المسافة بين الأعمدة', rule: 'خط فاصل بين الأعمدة',
+    fontArabic: 'الخط العربي', fontLatin: 'الخط اللاتيني', fontSize: 'حجم النص', lineHeight: 'تباعد الأسطر',
+    headwordScale: 'تكبير الكلمة المدخل', entrySpacing: 'المسافة بين المداخل', hangingIndent: 'الإزاحة المعلقة', justify: 'ضبط النص على الجانبين',
+    fontsHint: 'استيراد خطوط إضافية (TTF/OTF) يأتي في المرحلة الثالثة.',
+    runningHead: 'رأس الصفحة بالكلمات الدليلية (أول مدخل وآخره)', thumbIndex: 'فهرس الإبهام على حافة الصفحة',
+    chapterMode: 'بداية كل حرف', chapterNewPage: 'في صفحة جديدة بعنوان كبير', chapterInline: 'متصلة بعنوان داخل العمود',
+    bodyOnRecto: 'يبدأ متن المعجم في صفحة فردية', numbering: 'ترقيم الصفحات', folio: 'موضع الرقم',
+    folioBottom: 'أسفل الصفحة', folioTop: 'في رأس الصفحة', startAt: 'يبدأ المتن بالرقم',
+    bodyNumerals: 'أرقام المتن', frontNumerals: 'أرقام الصفحات التمهيدية',
+    numerals: { western: 'غربية 1 2 3', 'arabic-indic': 'هندية ١ ٢ ٣', roman: 'رومانية i ii iii', 'roman-upper': 'رومانية I II III', abjad: 'أبجدية أ ب ج' },
+    footnotes: 'ترقيم الحواشي', footnotesPage: 'يبدأ من ١ في كل صفحة', footnotesGlobal: 'متسلسل في الكتاب كله',
+    pdf: 'ملف PDF للمطبعة', cropMarks: 'علامات القص', bleed: 'النزف', noSample: 'أضف مداخل لترى عينة من الصفحة.',
+  },
+  front: {
+    title_: 'الصفحات التمهيدية والفهارس', tabs: { pages: 'الصفحات', title: 'العنوان والحقوق', texts: 'المقدمة ودليل الاستعمال', indexes: 'الفهارس العكسية' },
+    pagesHint: 'اختر الصفحات التي تسبق متن المعجم. جدول الرموز يُولَّد من حقول المشروع.',
+    titlePage: 'صفحة العنوان', copyrightPage: 'صفحة الحقوق والردمك', introduction: 'المقدمة', guide: 'دليل الاستعمال',
+    symbols: 'جدول الرموز والاختصارات', toc: 'فهرس المحتويات',
+    title: 'العنوان', subtitle: 'العنوان الفرعي', authors: 'المؤلفون', publisher: 'الناشر', place: 'مكان النشر', year: 'سنة النشر',
+    edition: 'الطبعة', isbn: 'ردمك ISBN', isbnInvalid: 'رقم ردمك غير صالح', copyright: 'نص الحقوق',
+    introductionText: 'نص المقدمة', guideText: 'نص دليل الاستعمال', textsHint: 'اترك سطرًا فارغًا بين الفقرات.',
+    indexesHint: 'الفهرس العكسي يسرد كلمات لغة الترجمة مرتبة ألفبائيًا مع الكلمة المدخل ورقم صفحتها.',
+    indexFor: 'فهرس عكسي لـ{{lang}}', indexColumns: 'أعمدة الفهرس',
+  },
+  export: {
+    title: 'تصدير المعجم', run: 'تصدير…', working: 'جارٍ التصدير…', done: 'تم التصدير ({{n}} صفحة).', reveal: 'إظهار الملف',
+    pdf: 'PDF جاهز للطباعة', docx: 'مستند Word', pdfHint: 'نفس إخراج المعاينة تمامًا، مع الخطوط مضمنة، وعلامات القص والنزف اختياريًا.',
+    docxHint: 'مستند قابل للتحرير: أعمدة، كلمات دليلية في الرأس، حواشٍ حقيقية، فهرس محتويات وفهارس بأرقام صفحات تُحدَّث في Word.',
+    content: 'المحتوى', approvedOnly: 'المداخل المعتمدة فقط', chapters: 'الحروف', allChapters: 'كل الحروف',
+  },
   common: { ok: 'موافق', cancel: 'إلغاء', yes: 'نعم', no: 'لا', close: 'إغلاق', delete: 'حذف' },
 };
 export default ar;

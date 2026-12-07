@@ -157,5 +157,66 @@ assert.ok(Object.keys(files).some((f) => f.startsWith('word/media/')), 'image em
 assert.ok(doc.includes('<w:cols') && doc.includes('w:num="2"'), 'two columns');
 console.log(`DOCX: ${(readFileSync(out.docx).length / 1024).toFixed(0)} KB`);
 
+// ---- UI: book preview, layout dialog, front matter, export dialog
+await page.setViewportSize({ width: 1440, height: 900 });
+await page.evaluate(() => localStorage.setItem('ui.lang', 'ar'));
+await page.reload();
+await page.waitForSelector('.entry-row');
+await page.click('.entry-row >> nth=3');
+await page.waitForSelector('.preview-pane .paged-box');
+await page.waitForTimeout(600);
+await page.screenshot({ path: join(shots, '11-side-preview.png') });
+
+await page.keyboard.press('F5');
+await page.waitForSelector('.book-view');
+await page.waitForFunction(() => /\d/.test(document.querySelector('.book-bar .muted')?.textContent ?? ''), null, { timeout: 60000 });
+const shown = await page.$$eval('.book-view .paged-box', (b) => b.length);
+assert.equal(shown, pdfRes.pages, 'book preview has the same page count as the PDF (without crop marks)');
+const bodyPage = report.guides[3].page;
+await page.fill('.book-bar input[type=number]', bodyPage);
+await page.press('.book-bar input[type=number]', 'Enter');
+await page.waitForTimeout(300);
+await page.screenshot({ path: join(shots, '12-book-preview.png') });
+// Clicking an entry in the book selects it in the editor
+const clicked = await page.$eval(`.book-view .paged-box[data-page="${bodyPage}"] .lx-entry`, (e) => e.dataset.id);
+await page.click(`.book-view .paged-box[data-page="${bodyPage}"] .lx-entry[data-id="${clicked}"]`);
+await page.waitForSelector('.book-view', { state: 'detached' });
+const hw = await page.evaluate(async (id) => (await window.lex.invoke('entries:get', id)).headword, clicked);
+await page.waitForFunction((w) => document.querySelector('.headword-input')?.value === w, hw);
+
+await page.keyboard.press('Control+Shift+KeyL');
+await page.waitForSelector('.layout-dialog .paged-box');
+await page.click('.layout-dialog .seg button:has-text("3")');
+await page.waitForTimeout(900);
+const cols = await page.$eval('.layout-sample .paged-box .lx-cols', (c) => c.querySelectorAll(':scope > .lx-col').length);
+assert.equal(cols, 3, 'sample page follows the column setting live');
+await page.screenshot({ path: join(shots, '13-layout-dialog.png') });
+await page.click('.modal-foot .btn.primary');
+await page.waitForSelector('.layout-dialog', { state: 'detached' });
+const savedCols = await page.evaluate(async () => (await window.lex.invoke('project:current')).layout.columns);
+assert.equal(savedCols, 3, 'layout saved');
+
+await page.keyboard.press('Control+Shift+KeyM');
+await page.click('.tabs button >> nth=1');
+// (Compare booleans, never element handles: inspecting a handle in a failed assert explodes in memory.)
+const isbnFlagged = async () => (await page.$$('.modal input.invalid')).length > 0;
+await page.fill('.modal input[dir=ltr]', '978-0-306-40615-7');
+assert.equal(await isbnFlagged(), false, 'valid ISBN accepted');
+await page.fill('.modal input[dir=ltr]', '978-0-306-40615-6');
+assert.equal(await isbnFlagged(), true, 'invalid ISBN flagged');
+await page.screenshot({ path: join(shots, '14-front-matter.png') });
+await page.keyboard.press('Escape');
+
+const pdf2 = join(work, 'book3.pdf');
+await setSave(pdf2);
+await page.keyboard.press('Control+KeyE');
+await page.waitForSelector('.chapter-picks .chip');
+await page.click('.modal-foot .btn.primary');
+await page.waitForSelector('.modal-foot .ok', { timeout: 60000 });
+await page.screenshot({ path: join(shots, '15-export.png') });
+const pdf3 = await PDFDocument.load(readFileSync(pdf2));
+console.log(`3-column PDF via the dialog: ${pdf3.getPageCount()} pages`);
+assert.ok(pdf3.getPageCount() > 10 && pdf3.getPageCount() <= pdfRes.pages, 'three columns need no more pages than two');
+
 await app.close();
 console.log('E2E layout test passed ✔');

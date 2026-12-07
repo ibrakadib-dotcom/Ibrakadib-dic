@@ -50,6 +50,8 @@ export interface LexApi {
   'app:setTitle': (title: string) => Promise<void>;
   /** The UI has saved pending edits; the window may close now. */
   'app:closeReady': () => Promise<void>;
+  /** Show an exported file in the system file manager. */
+  'app:reveal': (path: string) => Promise<void>;
 }
 
 export type LexChannel = keyof LexApi;

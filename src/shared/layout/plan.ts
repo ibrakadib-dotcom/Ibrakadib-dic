@@ -61,6 +61,10 @@ export interface PlanInput {
   media: MediaInfo[];
   includeFrontMatter: boolean;
   includeIndexes: boolean;
+  /** The entries continue this chapter (partial previews): no heading for it. */
+  continuesChapter?: string;
+  /** All chapters of the whole book (partial previews), for thumb-tab positions. */
+  allChapters?: string[];
 }
 
 export interface Plan {
@@ -129,8 +133,8 @@ export function buildPlan(input: PlanInput): Plan {
 
   // ── dictionary body ──
   const body: Block[] = [];
-  const chapters: string[] = [];
-  let lastChapter: string | null = null;
+  const chapters: string[] = input.continuesChapter ? [input.continuesChapter] : [];
+  let lastChapter: string | null = input.continuesChapter ?? null;
   for (const e of input.entries) {
     if (!e.headword.trim()) continue;
     const chapter = e.chapter ?? '';
@@ -205,7 +209,7 @@ export function buildPlan(input: PlanInput): Plan {
       }
     }
   }
-  return { sections, chapters, bookDir, ctx };
+  return { sections, chapters: input.allChapters ?? chapters, bookDir, ctx };
 }
 
 /** Symbols page: the typographic conventions used in entries, plus the labels that actually occur. */

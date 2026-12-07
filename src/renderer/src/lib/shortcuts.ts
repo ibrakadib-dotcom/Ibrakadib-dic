@@ -10,7 +10,8 @@ import { isMac } from './api';
 export type ActionId =
   | 'newEntry' | 'deleteEntry' | 'undo' | 'redo' | 'find' | 'nextEntry' | 'prevEntry' | 'addSense'
   | 'toggleKeyboard' | 'togglePreview' | 'toggleTheme' | 'quality' | 'stats' | 'settings'
-  | 'newProject' | 'openProject' | 'statusDraft' | 'statusReview' | 'statusApproved';
+  | 'newProject' | 'openProject' | 'statusDraft' | 'statusReview' | 'statusApproved'
+  | 'layout' | 'frontMatter' | 'bookPreview' | 'exportBook';
 
 export const DEFAULT_SHORTCUTS: Record<ActionId, string> = {
   newEntry: 'Mod+N',
@@ -32,6 +33,10 @@ export const DEFAULT_SHORTCUTS: Record<ActionId, string> = {
   statusDraft: 'Alt+1',
   statusReview: 'Alt+2',
   statusApproved: 'Alt+3',
+  layout: 'Mod+Shift+L',
+  frontMatter: 'Mod+Shift+M',
+  bookPreview: 'F5',
+  exportBook: 'Mod+E',
 };
 
 const STORAGE_KEY = 'ui.shortcuts';

@@ -23,6 +23,10 @@ import { QualityDialog } from './components/dialogs/Quality';
 import { StatsDialog } from './components/dialogs/Stats';
 import { ShortcutsDialog } from './components/dialogs/Shortcuts';
 import { Modal } from './components/dialogs/Modal';
+import { LayoutDialog } from './components/dialogs/Layout';
+import { FrontMatterDialog } from './components/dialogs/FrontMatter';
+import { ExportDialog } from './components/dialogs/Export';
+import { BookPreview } from './components/book/BookPreview';
 
 export function App() {
   const { t } = useTranslation();
@@ -63,6 +67,10 @@ export function App() {
       case 'statusDraft': setStatus('draft'); break;
       case 'statusReview': setStatus('review'); break;
       case 'statusApproved': setStatus('approved'); break;
+      case 'layout': if (s.info) s.setDialog('layout'); break;
+      case 'frontMatter': if (s.info) s.setDialog('frontMatter'); break;
+      case 'bookPreview': if (s.info) s.setDialog('book'); break;
+      case 'exportBook': if (s.info) s.setDialog('export'); break;
     }
   }, [t]);
 
@@ -90,7 +98,10 @@ export function App() {
     if (ev.type === 'menu' && ev.command === 'app.prepareClose') {
       void useApp.getState().flush().finally(() => { void api('app:closeReady'); });
     } else if (ev.type === 'menu') {
-      const map: Record<string, ActionId> = { 'project.new': 'newProject', 'project.open': 'openProject', 'entry.new': 'newEntry' };
+      const map: Record<string, ActionId> = {
+        'project.new': 'newProject', 'project.open': 'openProject', 'entry.new': 'newEntry',
+        'book.layout': 'layout', 'book.frontMatter': 'frontMatter', 'book.preview': 'bookPreview', 'book.export': 'exportBook',
+      };
       if (map[ev.command]) void runAction(map[ev.command]);
     } else if (ev.type === 'project-opened') {
       void useApp.getState().setProject(ev.info);
@@ -123,6 +134,10 @@ export function App() {
       {dialog === 'quality' && info && <QualityDialog />}
       {dialog === 'stats' && info && <StatsDialog />}
       {dialog === 'shortcuts' && <ShortcutsDialog />}
+      {dialog === 'layout' && info && <LayoutDialog />}
+      {dialog === 'frontMatter' && info && <FrontMatterDialog />}
+      {dialog === 'export' && info && <ExportDialog />}
+      {dialog === 'book' && info && <BookPreview />}
       {dialog === 'about' && (
         <Modal title={t('menu.about')} onClose={() => useApp.getState().setDialog(null)}>
           <p><strong>{t('app.name')}</strong> — Lexicon Studio 0.1.0</p>

@@ -2,7 +2,7 @@
  * IPC handlers: the only bridge between the UI and the project database.
  * Each handler corresponds to one method of LexApi (src/shared/api.ts).
  */
-import { BrowserWindow, dialog, ipcMain, nativeImage } from 'electron';
+import { BrowserWindow, dialog, ipcMain, nativeImage, shell } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import type { LexApi, LexChannel } from '@shared/api';
@@ -174,6 +174,7 @@ const handlers: Handlers = {
 
   'app:setTitle': (win, title) => { win?.setTitle(title); },
   'app:closeReady': (win) => { closeReady(win); },
+  'app:reveal': (_w, path) => { shell.showItemInFolder(path); },
 };
 
 export function registerIpc(): void {

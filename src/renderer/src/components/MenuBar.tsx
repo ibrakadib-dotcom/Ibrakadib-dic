@@ -34,6 +34,8 @@ export function MenuBar({ runAction }: { runAction: (a: ActionId) => void }) {
       { label: t('menu.closeProject'), action: () => void useApp.getState().setProject(null), disabled: !hasProject },
       { sep: true, label: '' },
       { label: t('menu.projectSettings'), action: 'settings', disabled: !hasProject },
+      { sep: true, label: '' },
+      { label: t('menu.export'), action: 'exportBook', disabled: !hasProject },
     ] },
     { label: t('menu.edit'), items: [
       { label: t('menu.undo'), action: 'undo', disabled: !hasProject },
@@ -63,6 +65,13 @@ export function MenuBar({ runAction }: { runAction: (a: ActionId) => void }) {
         checked: i18n.language === l,
         action: () => applyUiLang(l as UiLang),
       })),
+    ] },
+    { label: t('menu.book'), items: [
+      { label: t('menu.layout'), action: 'layout', disabled: !hasProject },
+      { label: t('menu.frontMatter'), action: 'frontMatter', disabled: !hasProject },
+      { sep: true, label: '' },
+      { label: t('menu.bookPreview'), action: 'bookPreview', disabled: !hasProject },
+      { label: t('menu.export'), action: 'exportBook', disabled: !hasProject },
     ] },
     { label: t('menu.tools'), items: [
       { label: t('menu.quality'), action: 'quality', disabled: !hasProject },
