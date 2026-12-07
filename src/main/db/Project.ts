@@ -9,11 +9,13 @@ import { existsSync } from 'node:fs';
 import { MIGRATIONS } from './schema';
 import { BUILTIN_FIELDS, defaultSettings } from './defaults';
 import {
-  newId, type EntryDoc, type EntryStatus, type EntrySummary, type Example, type FieldDef,
+  newId, type EntryDoc, type EntryImage, type MediaInfo, type EntryStatus, type EntrySummary, type Example, type FieldDef,
   type ProjectSettings, type ProjectStats, type QualityIssue, type RelationType, type SearchQuery, type Sense,
 } from '@shared/types';
 import { entryChapter, entrySortKey, isRtlLanguage, searchNormalize, type CollationSettings } from '@shared/lang/sortKey';
 import { normalizeRoot } from '@shared/lang/arabic/root';
+import { mergeFrontMatter, mergeLayout, type FrontMatter, type LayoutSettings } from '@shared/layout/settings';
+import { createHash } from 'node:crypto';
 
 type Row = Record<string, SQLInputValue>;
 
@@ -252,6 +254,8 @@ export class Project {
     const footnotes = (this.db.prepare('SELECT id, text FROM footnotes WHERE entry_id = ? ORDER BY position').all(id) as Row[])
       .map((f) => ({ id: String(f.id), text: String(f.text) }));
 
+    const images = (this.db.prepare('SELECT * FROM entry_images WHERE entry_id = ? ORDER BY position').all(id) as Row[]).map(imageFromRow);
+
     return {
       id,
       headword: String(e.headword),
@@ -264,6 +268,8 @@ export class Project {
       senses,
       relations,
       footnotes,
+      images,
+      chapter: String(e.chapter),
       createdAt: String(e.created_at),
       updatedAt: String(e.updated_at),
     };
@@ -351,6 +357,12 @@ export class Project {
 
     const insFn = this.db.prepare('INSERT INTO footnotes (id, entry_id, anchor, text, position) VALUES (?, ?, NULL, ?, ?)');
     doc.footnotes.forEach((f, i) => insFn.run(f.id, id, f.text, i));
+
+    this.db.prepare('DELETE FROM entry_images WHERE entry_id = ?').run(id);
+    const insImg = this.db.prepare('INSERT INTO entry_images (entry_id, media_id, size_pct, placement, caption, position) VALUES (?, ?, ?, ?, ?, ?)');
+    (doc.images ?? []).forEach((im, i) => {
+      if (this.db.prepare('SELECT 1 FROM media WHERE id = ?').get(im.mediaId)) insImg.run(id, im.mediaId, im.sizePct, im.align, im.caption, i);
+    });
   }
 
   private indexEntry(doc: EntryDoc): void {
@@ -423,6 +435,120 @@ export class Project {
       .map((r) => ({ id: String(r.id), headword: String(r.headword), homonymNo: r.homonym_no == null ? null : Number(r.homonym_no) }));
   }
 
+  // ───────────────────────── bulk loading (export) ─────────────────────────
+
+  /**
+   * Load complete entries in dictionary order with a handful of queries
+   * (instead of several per entry). `ids` restricts the result; null = all.
+   */
+  loadAllEntries(ids: string[] | null = null): EntryDoc[] {
+    const only = ids ? new Set(ids) : null;
+    const rows = (this.db.prepare('SELECT * FROM entries WHERE deleted_at IS NULL ORDER BY sort_key, COALESCE(homonym_no, 0)').all() as Row[])
+      .filter((r) => !only || only.has(String(r.id)));
+    const group = <T,>(list: T[], key: (x: T) => string) => {
+      const m = new Map<string, T[]>();
+      for (const x of list) { const k = key(x); const a = m.get(k); if (a) a.push(x); else m.set(k, [x]); }
+      return m;
+    };
+    const fields = group(this.db.prepare('SELECT owner_id, field_key, value FROM field_values').all() as Row[], (r) => String(r.owner_id));
+    const senses = group(this.db.prepare('SELECT * FROM senses ORDER BY position').all() as Row[], (r) => String(r.entry_id));
+    const trs = group(this.db.prepare('SELECT id, sense_id, lang, text FROM translations ORDER BY position').all() as Row[], (r) => String(r.sense_id));
+    const exs = group(this.db.prepare('SELECT id, sense_id FROM examples ORDER BY position').all() as Row[], (r) => String(r.sense_id));
+    const exTexts = group(this.db.prepare('SELECT example_id, lang, text FROM example_texts').all() as Row[], (r) => String(r.example_id));
+    const rels = group(this.db.prepare(`SELECT r.id, r.from_entry, r.type, r.to_entry, COALESCE(t.headword, r.to_text) AS to_text
+      FROM relations r LEFT JOIN entries t ON t.id = r.to_entry ORDER BY r.position`).all() as Row[], (r) => String(r.from_entry));
+    const notes = group(this.db.prepare('SELECT id, entry_id, text FROM footnotes ORDER BY position').all() as Row[], (r) => String(r.entry_id));
+    const imgs = group(this.db.prepare('SELECT * FROM entry_images ORDER BY position').all() as Row[], (r) => String(r.entry_id));
+    const fieldsOf = (owner: string) => Object.fromEntries((fields.get(owner) ?? []).map((f) => [String(f.field_key), String(f.value)]));
+
+    return rows.map((e) => {
+      const id = String(e.id);
+      return {
+        id,
+        headword: String(e.headword),
+        sortAs: String(e.sort_as),
+        root: String(e.root),
+        homonymNo: e.homonym_no == null ? null : Number(e.homonym_no),
+        status: e.status as EntryStatus,
+        aiFlag: Boolean(e.ai_flag),
+        fields: fieldsOf(id),
+        senses: (senses.get(id) ?? []).map((s) => {
+          const sid = String(s.id);
+          return {
+            id: sid,
+            definition: String(s.definition),
+            translations: (trs.get(sid) ?? []).map((t) => ({ id: String(t.id), lang: String(t.lang), text: String(t.text) })),
+            examples: (exs.get(sid) ?? []).map((x) => ({
+              id: String(x.id),
+              texts: Object.fromEntries((exTexts.get(String(x.id)) ?? []).map((t) => [String(t.lang), String(t.text)])),
+            })),
+            fields: fieldsOf(sid),
+          };
+        }),
+        relations: (rels.get(id) ?? []).map((r) => ({
+          id: String(r.id), type: r.type as RelationType, toEntryId: r.to_entry == null ? null : String(r.to_entry), toText: String(r.to_text),
+        })),
+        footnotes: (notes.get(id) ?? []).map((f) => ({ id: String(f.id), text: String(f.text) })),
+        images: (imgs.get(id) ?? []).map(imageFromRow),
+        chapter: String(e.chapter),
+        createdAt: String(e.created_at),
+        updatedAt: String(e.updated_at),
+      };
+    });
+  }
+
+  /** Chapter of each live entry, in dictionary order (for range selection in exports). */
+  chapters(): string[] {
+    return (this.db.prepare(`SELECT chapter, MIN(sort_key) AS k FROM entries WHERE deleted_at IS NULL GROUP BY chapter ORDER BY k`).all() as Row[])
+      .map((r) => String(r.chapter));
+  }
+
+  // ───────────────────────── layout & publication ─────────────────────────
+
+  private metaJson<T>(key: string): T | null {
+    const row = this.db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as Row | undefined;
+    return row ? (JSON.parse(String(row.value)) as T) : null;
+  }
+
+  private setMetaJson(key: string, value: unknown): void {
+    this.db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, JSON.stringify(value));
+  }
+
+  get layout(): LayoutSettings {
+    return mergeLayout(this.metaJson<Partial<LayoutSettings>>('layout'), this.collation.lang);
+  }
+
+  saveLayout(l: LayoutSettings): void { this.setMetaJson('layout', l); }
+
+  get frontMatter(): FrontMatter {
+    return mergeFrontMatter(this.metaJson<Partial<FrontMatter>>('frontMatter'), this.settings.title, this.settings.author);
+  }
+
+  saveFrontMatter(f: FrontMatter): void { this.setMetaJson('frontMatter', f); }
+
+  // ───────────────────────── media ─────────────────────────
+
+  /** Store an image once (deduplicated by content hash) and return its info. */
+  addMedia(data: Uint8Array, mime: string, width: number, height: number): MediaInfo {
+    const sha = createHash('sha256').update(data).digest('hex');
+    const existing = this.db.prepare('SELECT id, mime, width, height FROM media WHERE sha256 = ?').get(sha) as Row | undefined;
+    if (existing) return { id: String(existing.id), mime: String(existing.mime), width: Number(existing.width), height: Number(existing.height) };
+    const id = newId();
+    this.db.prepare('INSERT INTO media (id, sha256, mime, width, height, data) VALUES (?, ?, ?, ?, ?, ?)').run(id, sha, mime, width, height, data);
+    return { id, mime, width, height };
+  }
+
+  getMedia(id: string): (MediaInfo & { data: Uint8Array }) | null {
+    const r = this.db.prepare('SELECT * FROM media WHERE id = ?').get(id) as Row | undefined;
+    if (!r) return null;
+    return { id, mime: String(r.mime), width: Number(r.width), height: Number(r.height), data: r.data as Uint8Array };
+  }
+
+  mediaInfo(id: string): MediaInfo | null {
+    const r = this.db.prepare('SELECT id, mime, width, height FROM media WHERE id = ?').get(id) as Row | undefined;
+    return r ? { id, mime: String(r.mime), width: Number(r.width), height: Number(r.height) } : null;
+  }
+
   // ───────────────────────── quality & stats ─────────────────────────
 
   quality(): QualityIssue[] {
@@ -476,4 +602,14 @@ export class Project {
       .map((r) => ({ chapter: String(r.chapter), count: Number(r.n) }));
     return { total: byStatus.draft + byStatus.review + byStatus.approved, byStatus, byChapter };
   }
+}
+
+function imageFromRow(r: Row): EntryImage {
+  const align = String(r.placement);
+  return {
+    mediaId: String(r.media_id),
+    sizePct: Number(r.size_pct),
+    align: align === 'start' || align === 'end' ? align : 'center',
+    caption: String(r.caption),
+  };
 }

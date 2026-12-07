@@ -1,3 +1,5 @@
+import { CONTENT_STRINGS } from '@shared/i18n/content';
+
 /** Arabic UI strings (reference language: every key must exist here). */
 const ar = {
   app: { name: 'صانع المعاجم', tagline: 'تأليف المعاجم الثنائية والثلاثية اللغة وتنسيقها وإخراجها' },
@@ -28,7 +30,7 @@ const ar = {
     confirmDelete: 'حذف المدخل «{{w}}»؟ يمكنك التراجع عن ذلك.', newEntry: 'مدخل جديد', unsavedNew: 'اكتب الكلمة المدخل ليُحفظ المدخل.',
     statusLabel: 'الحالة', created: 'أُنشئ', updated: 'عُدِّل',
   },
-  relationTypes: { synonym: 'مرادف', antonym: 'ضد', see: 'انظر', compare: 'قارن' },
+  relationTypes: CONTENT_STRINGS.ar.relationTypes,
   preview: { title: 'معاينة الصفحة', note: 'معاينة مبدئية — الإخراج الكامل للصفحات في المرحلة الثانية', page: 'ص' },
   welcome: {
     title: 'صانع المعاجم', subtitle: 'ابدأ معجمًا جديدًا أو افتح مشروعًا موجودًا',
@@ -54,13 +56,7 @@ const ar = {
     resortNote: 'تغيير الترتيب يعيد ترتيب المعجم كله.',
   },
   languages: { ar: 'العربية', fr: 'الفرنسية', en: 'الإنجليزية', es: 'الإسبانية', de: 'الألمانية', it: 'الإيطالية', tr: 'التركية', fa: 'الفارسية', ur: 'الأردية', ru: 'الروسية', zh: 'الصينية' },
-  options: {
-    pos: { noun: 'اسم', verb: 'فعل', adj: 'صفة', adv: 'ظرف', prep: 'حرف جر', pron: 'ضمير', conj: 'حرف عطف', particle: 'حرف', proper: 'اسم علم', phrase: 'عبارة' },
-    gender: { m: 'مذكر', f: 'مؤنث', mf: 'يذكر ويؤنث' },
-    number: { sg: 'مفرد', du: 'مثنى', pl: 'جمع', coll: 'اسم جنس جمعي' },
-    domain: { general: 'عام', fiqh: 'فقه', medicine: 'طب', linguistics: 'لسانيات', law: 'قانون', science: 'علوم', economics: 'اقتصاد', philosophy: 'فلسفة', religion: 'دين', computing: 'حوسبة' },
-    register: { classical: 'تراثي', standard: 'فصيح معاصر', colloquial: 'عامي', technical: 'اصطلاحي', archaic: 'مهجور', literary: 'أدبي' },
-  },
+  options: CONTENT_STRINGS.ar.options,
   quality: {
     title: 'تقرير فحص الجودة', none: 'لم يُعثر على مشكلات. 👍', count: '{{n}} تنبيه',
     kinds: { duplicate: 'مدخل مكرر', 'broken-reference': 'إحالة مكسورة', 'missing-translation': 'ترجمة ناقصة', 'empty-sense': 'مدخل بلا معانٍ', 'missing-root': 'جذر ناقص' },

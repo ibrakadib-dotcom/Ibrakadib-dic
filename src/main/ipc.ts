@@ -2,12 +2,18 @@
  * IPC handlers: the only bridge between the UI and the project database.
  * Each handler corresponds to one method of LexApi (src/shared/api.ts).
  */
-import { BrowserWindow, dialog, ipcMain } from 'electron';
+import { BrowserWindow, dialog, ipcMain, nativeImage } from 'electron';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import type { LexApi, LexChannel } from '@shared/api';
 import type { ProjectInfo } from '@shared/types';
 import { Project } from './db/Project';
 import { pushRecent, readRecent } from './recent';
+import { buildJob } from './export/job';
+import { jobFor, renderPdf, reportDone, reportProgress } from './export/pdf';
+import { buildDocx } from './export/docx';
+import type { LexEvent } from '@shared/api';
+import type { MediaInfo } from '@shared/types';
 
 let project: Project | null = null;
 
@@ -38,7 +44,7 @@ export function currentProject(): Project | null {
 }
 
 function info(p: Project): ProjectInfo {
-  return { path: p.path, settings: p.settings, fields: p.listFields() };
+  return { path: p.path, settings: p.settings, fields: p.listFields(), layout: p.layout, frontMatter: p.frontMatter };
 }
 
 function need(): Project {
@@ -63,6 +69,13 @@ export function closeProject(): void {
 }
 
 type Handlers = { [C in LexChannel]: (win: BrowserWindow | null, ...args: Parameters<LexApi[C]>) => Awaited<ReturnType<LexApi[C]>> | ReturnType<LexApi[C]> };
+
+const IMAGE_TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
+
+const sendTo = (win: BrowserWindow | null, e: LexEvent) => win?.webContents.send('lex:event', e);
+
+/** The window whose IPC call is being handled (the print window calls print:*). */
+let callerId = 0;
 
 const handlers: Handlers = {
   'project:new': async (win, settings) => {
@@ -104,6 +117,9 @@ const handlers: Handlers = {
   },
   'project:stats': () => need().stats(),
   'project:quality': () => need().quality(),
+  'project:saveLayout': (_w, layout) => { need().saveLayout(layout); return info(need()); },
+  'project:saveFrontMatter': (_w, fm) => { need().saveFrontMatter(fm); return info(need()); },
+  'project:chapters': () => need().chapters(),
 
   'entries:list': () => need().listEntries(),
   'entries:get': (_w, id) => need().getEntry(id),
@@ -112,6 +128,49 @@ const handlers: Handlers = {
   'entries:delete': (_w, id) => need().deleteEntry(id),
   'entries:search': (_w, q) => need().search(q),
   'entries:suggestTargets': (_w, text) => need().suggestTargets(text),
+  'entries:loadAll': (_w, ids) => need().loadAllEntries(ids),
+
+  'media:import': async (win) => {
+    const p = need();
+    const opts = { properties: ['openFile' as const, 'multiSelections' as const], filters: [{ name: 'Images', extensions: Object.keys(IMAGE_TYPES) }] };
+    const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
+    if (r.canceled) return [];
+    const out: MediaInfo[] = [];
+    for (const file of r.filePaths) {
+      const ext = file.split('.').pop()!.toLowerCase();
+      const data = readFileSync(file);
+      const size = nativeImage.createFromBuffer(data).getSize();
+      if (!size.width) continue; // unreadable image
+      out.push(p.addMedia(new Uint8Array(data), IMAGE_TYPES[ext] ?? 'image/png', size.width, size.height));
+    }
+    return out;
+  },
+  'media:info': (_w, ids) => ids.map((id) => need().mediaInfo(id)).filter((m): m is MediaInfo => m !== null),
+
+  'export:run': async (win, opts) => {
+    const p = need();
+    const ext = opts.format;
+    const base = (p.frontMatter.title || p.settings.title || 'dictionary').replace(/[\\/:*?"<>|]/g, '_');
+    const dlg = { defaultPath: `${base}.${ext}`, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] };
+    const r = win ? await dialog.showSaveDialog(win, dlg) : await dialog.showSaveDialog(dlg);
+    if (r.canceled || !r.filePath) return null;
+    const job = buildJob(p, opts);
+    if (opts.format === 'pdf') {
+      const { pdf, pages } = await renderPdf(job, (done, total) => sendTo(win, { type: 'export-progress', done, total, stage: 'layout' }));
+      writeFileSync(r.filePath, pdf);
+      return { path: r.filePath, pages, format: 'pdf' };
+    }
+    sendTo(win, { type: 'export-progress', done: 0, total: 1, stage: 'docx' });
+    const data = await buildDocx(job, (id) => {
+      const m = p.getMedia(id);
+      return m ? { info: m, data: m.data } : null;
+    });
+    writeFileSync(r.filePath, data);
+    return { path: r.filePath, pages: 0, format: 'docx' };
+  },
+  'print:job': () => jobFor(callerId),
+  'print:progress': (_w, done, total) => reportProgress(callerId, done, total),
+  'print:done': (_w, result) => reportDone(callerId, result),
 
   'app:setTitle': (win, title) => { win?.setTitle(title); },
   'app:closeReady': (win) => { closeReady(win); },
@@ -119,7 +178,9 @@ const handlers: Handlers = {
 
 export function registerIpc(): void {
   for (const [channel, fn] of Object.entries(handlers)) {
-    ipcMain.handle(channel, (event, ...args) =>
-      (fn as (w: BrowserWindow | null, ...a: unknown[]) => unknown)(BrowserWindow.fromWebContents(event.sender), ...args));
+    ipcMain.handle(channel, (event, ...args) => {
+      callerId = event.sender.id;
+      return (fn as (w: BrowserWindow | null, ...a: unknown[]) => unknown)(BrowserWindow.fromWebContents(event.sender), ...args);
+    });
   }
 }

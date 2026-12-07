@@ -3,8 +3,10 @@
  * Every method maps 1:1 to an IPC channel of the same name.
  */
 import type {
-  EntryDoc, EntrySummary, FieldDef, ProjectInfo, ProjectSettings, ProjectStats, QualityIssue, SearchQuery,
+  EntryDoc, EntrySummary, FieldDef, MediaInfo, ProjectInfo, ProjectSettings, ProjectStats, QualityIssue, SearchQuery,
 } from './types';
+import type { FrontMatter, LayoutSettings } from './layout/settings';
+import type { ExportOptions, ExportResult, PrintJob, PrintResult } from './layout/job';
 
 export interface RecentProject { path: string; title: string; openedAt: string }
 
@@ -19,6 +21,9 @@ export interface LexApi {
   'project:saveFields': (fields: FieldDef[]) => Promise<ProjectInfo>;
   'project:stats': () => Promise<ProjectStats>;
   'project:quality': () => Promise<QualityIssue[]>;
+  'project:saveLayout': (layout: LayoutSettings) => Promise<ProjectInfo>;
+  'project:saveFrontMatter': (fm: FrontMatter) => Promise<ProjectInfo>;
+  'project:chapters': () => Promise<string[]>;
 
   // entries
   'entries:list': () => Promise<EntrySummary[]>;
@@ -27,7 +32,19 @@ export interface LexApi {
   'entries:save': (doc: EntryDoc) => Promise<EntryDoc>;
   'entries:delete': (id: string) => Promise<void>;
   'entries:search': (q: SearchQuery) => Promise<string[]>;
+  'entries:loadAll': (ids: string[] | null) => Promise<EntryDoc[]>;
   'entries:suggestTargets': (text: string) => Promise<{ id: string; headword: string; homonymNo: number | null }[]>;
+
+  // media (images stored inside the project file)
+  'media:import': () => Promise<MediaInfo[]>;
+  'media:info': (ids: string[]) => Promise<MediaInfo[]>;
+
+  // export
+  'export:run': (opts: ExportOptions) => Promise<ExportResult | null>;
+  /** Used by the hidden print window only. */
+  'print:job': () => Promise<PrintJob | null>;
+  'print:progress': (done: number, total: number) => Promise<void>;
+  'print:done': (result: PrintResult) => Promise<void>;
 
   // app
   'app:setTitle': (title: string) => Promise<void>;
@@ -40,7 +57,8 @@ export type LexChannel = keyof LexApi;
 /** Events pushed from the main process (menu commands, file-open requests). */
 export type LexEvent =
   | { type: 'menu'; command: string }
-  | { type: 'project-opened'; info: ProjectInfo };
+  | { type: 'project-opened'; info: ProjectInfo }
+  | { type: 'export-progress'; done: number; total: number; stage: 'layout' | 'pdf' | 'docx' };
 
 export interface LexBridge {
   invoke<C extends LexChannel>(channel: C, ...args: Parameters<LexApi[C]>): ReturnType<LexApi[C]>;

@@ -1,4 +1,5 @@
 import type { Strings } from './ar';
+import { CONTENT_STRINGS } from '@shared/i18n/content';
 
 const fr: Strings = {
   app: { name: 'Lexicon Studio', tagline: 'Rédiger, mettre en page et publier des dictionnaires bilingues et trilingues' },
@@ -29,7 +30,7 @@ const fr: Strings = {
     confirmDelete: "Supprimer l'entrée « {{w}} » ? Vous pourrez annuler.", newEntry: 'Nouvelle entrée', unsavedNew: "Saisissez la vedette pour enregistrer l'entrée.",
     statusLabel: 'Statut', created: 'Créée', updated: 'Modifiée',
   },
-  relationTypes: { synonym: 'Synonyme', antonym: 'Antonyme', see: 'Voir', compare: 'Comparer' },
+  relationTypes: CONTENT_STRINGS.fr.relationTypes,
   preview: { title: 'Aperçu de la page', note: 'Aperçu provisoire — la mise en page complète arrive en phase 2', page: 'p.' },
   welcome: {
     title: 'Lexicon Studio', subtitle: 'Commencez un nouveau dictionnaire ou ouvrez un projet existant',
@@ -55,13 +56,7 @@ const fr: Strings = {
     resortNote: 'Changer le classement réordonne tout le dictionnaire.',
   },
   languages: { ar: 'Arabe', fr: 'Français', en: 'Anglais', es: 'Espagnol', de: 'Allemand', it: 'Italien', tr: 'Turc', fa: 'Persan', ur: 'Ourdou', ru: 'Russe', zh: 'Chinois' },
-  options: {
-    pos: { noun: 'nom', verb: 'verbe', adj: 'adjectif', adv: 'adverbe', prep: 'préposition', pron: 'pronom', conj: 'conjonction', particle: 'particule', proper: 'nom propre', phrase: 'locution' },
-    gender: { m: 'masculin', f: 'féminin', mf: 'masc. et fém.' },
-    number: { sg: 'singulier', du: 'duel', pl: 'pluriel', coll: 'collectif' },
-    domain: { general: 'général', fiqh: 'droit musulman', medicine: 'médecine', linguistics: 'linguistique', law: 'droit', science: 'sciences', economics: 'économie', philosophy: 'philosophie', religion: 'religion', computing: 'informatique' },
-    register: { classical: 'classique', standard: 'standard', colloquial: 'familier', technical: 'technique', archaic: 'vieilli', literary: 'littéraire' },
-  },
+  options: CONTENT_STRINGS.fr.options,
   quality: {
     title: 'Rapport de contrôle qualité', none: 'Aucun problème détecté. 👍', count: '{{n}} alerte(s)',
     kinds: { duplicate: 'Doublon', 'broken-reference': 'Renvoi cassé', 'missing-translation': 'Traduction manquante', 'empty-sense': 'Entrée sans sens', 'missing-root': 'Racine manquante' },

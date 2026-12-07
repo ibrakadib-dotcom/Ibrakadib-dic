@@ -3,10 +3,24 @@
  * Creates the window, registers IPC, and handles files opened from the OS
  * (double-click on a .lexproj, "Open with…").
  */
-import { app, BrowserWindow, Menu, shell, type MenuItemConstructorOptions } from 'electron';
+import { app, BrowserWindow, Menu, protocol, shell, type MenuItemConstructorOptions } from 'electron';
 import { join } from 'node:path';
 import type { LexEvent } from '@shared/api';
-import { closeProject, guardClose, openProjectAt, registerIpc } from './ipc';
+import { closeProject, currentProject, guardClose, openProjectAt, registerIpc } from './ipc';
+
+// Images stored in the project file are served as lexmedia://media/<id>.
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'lexmedia', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+]);
+
+function registerMediaProtocol(): void {
+  protocol.handle('lexmedia', (req) => {
+    const id = decodeURIComponent(new URL(req.url).pathname.replace(/^\//, ''));
+    const m = currentProject()?.getMedia(id);
+    if (!m) return new Response('not found', { status: 404 });
+    return new Response(Buffer.from(m.data), { headers: { 'content-type': m.mime, 'cache-control': 'max-age=31536000, immutable' } });
+  });
+}
 
 let win: BrowserWindow | null = null;
 let pendingFile: string | null = process.argv.find((a) => a.endsWith('.lexproj')) ?? null;
@@ -92,6 +106,7 @@ if (!app.requestSingleInstanceLock()) {
 
   void app.whenReady().then(() => {
     registerIpc();
+    registerMediaProtocol();
     buildNativeMenu();
     createWindow();
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

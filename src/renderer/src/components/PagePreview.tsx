@@ -6,12 +6,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { sourceLanguage, targetLanguages, type EntryDoc } from '@shared/types';
-import { renderEntryHtml, renderFootnotesHtml } from '@shared/layout/entryHtml';
 import { formatNumber } from '@shared/lang/numerals';
 import { isRtlLanguage } from '@shared/lang/sortKey';
 import { useApp } from '../stores/app';
 import { api } from '../lib/api';
-import { renderContext } from '../lib/labels';
+import { makeRenderContext, renderEntryHtml, renderFootnotesHtml } from '@shared/layout/entryHtml';
 
 const BEFORE = 4;
 const AFTER = 9;
@@ -43,7 +42,7 @@ export function PagePreview() {
 
   if (!info) return null;
   const src = sourceLanguage(info.settings);
-  const ctx = renderContext({
+  const ctx = makeRenderContext({
     sourceLang: src, targetLangs: targetLanguages(info.settings), fields: info.fields,
     showRoot: info.settings.showRoot, activeId: selectedId ?? undefined,
   });

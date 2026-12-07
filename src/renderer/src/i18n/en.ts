@@ -1,4 +1,5 @@
 import type { Strings } from './ar';
+import { CONTENT_STRINGS } from '@shared/i18n/content';
 
 const en: Strings = {
   app: { name: 'Lexicon Studio', tagline: 'Write, typeset and publish bilingual and trilingual dictionaries' },
@@ -29,7 +30,7 @@ const en: Strings = {
     confirmDelete: 'Delete the entry “{{w}}”? You can undo this.', newEntry: 'New entry', unsavedNew: 'Type the headword to save the entry.',
     statusLabel: 'Status', created: 'Created', updated: 'Updated',
   },
-  relationTypes: { synonym: 'Synonym', antonym: 'Antonym', see: 'See', compare: 'Compare' },
+  relationTypes: CONTENT_STRINGS.en.relationTypes,
   preview: { title: 'Page preview', note: 'Preliminary preview — full page layout comes in phase 2', page: 'p.' },
   welcome: {
     title: 'Lexicon Studio', subtitle: 'Start a new dictionary or open an existing project',
@@ -55,13 +56,7 @@ const en: Strings = {
     resortNote: 'Changing the sort order re-sorts the whole dictionary.',
   },
   languages: { ar: 'Arabic', fr: 'French', en: 'English', es: 'Spanish', de: 'German', it: 'Italian', tr: 'Turkish', fa: 'Persian', ur: 'Urdu', ru: 'Russian', zh: 'Chinese' },
-  options: {
-    pos: { noun: 'noun', verb: 'verb', adj: 'adjective', adv: 'adverb', prep: 'preposition', pron: 'pronoun', conj: 'conjunction', particle: 'particle', proper: 'proper noun', phrase: 'phrase' },
-    gender: { m: 'masculine', f: 'feminine', mf: 'masc. & fem.' },
-    number: { sg: 'singular', du: 'dual', pl: 'plural', coll: 'collective' },
-    domain: { general: 'general', fiqh: 'Islamic jurisprudence', medicine: 'medicine', linguistics: 'linguistics', law: 'law', science: 'science', economics: 'economics', philosophy: 'philosophy', religion: 'religion', computing: 'computing' },
-    register: { classical: 'classical', standard: 'standard', colloquial: 'colloquial', technical: 'technical', archaic: 'archaic', literary: 'literary' },
-  },
+  options: CONTENT_STRINGS.en.options,
   quality: {
     title: 'Quality report', none: 'No problems found. 👍', count: '{{n}} warning(s)',
     kinds: { duplicate: 'Duplicate entry', 'broken-reference': 'Broken reference', 'missing-translation': 'Missing translation', 'empty-sense': 'Entry without senses', 'missing-root': 'Missing root' },

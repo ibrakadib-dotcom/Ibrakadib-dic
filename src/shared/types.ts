@@ -1,6 +1,7 @@
 /** Domain model shared by the main process and the UI. */
 import type { SortMode } from './lang/sortKey';
 import type { HamzaMode, TaMarbutaMode } from './lang/arabic/collate';
+import type { FrontMatter, LayoutSettings } from './layout/settings';
 
 export type EntryStatus = 'draft' | 'review' | 'approved';
 export const ENTRY_STATUSES: EntryStatus[] = ['draft', 'review', 'approved'];
@@ -68,6 +69,17 @@ export interface Relation {
 
 export interface Footnote { id: string; text: string }
 
+/** An illustration attached to an entry (image bytes live in the media table). */
+export interface EntryImage {
+  mediaId: string;
+  /** Width as a percentage of the column width. */
+  sizePct: number;
+  align: 'start' | 'center' | 'end';
+  caption: string;
+}
+
+export interface MediaInfo { id: string; mime: string; width: number; height: number }
+
 /** A complete entry as edited in the UI and saved as one unit. */
 export interface EntryDoc {
   id: string;
@@ -81,6 +93,9 @@ export interface EntryDoc {
   senses: Sense[];
   relations: Relation[];
   footnotes: Footnote[];
+  images: EntryImage[];
+  /** Chapter (باب) the entry is filed under; computed by the database, read-only. */
+  chapter?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -129,6 +144,8 @@ export interface ProjectInfo {
   path: string;
   settings: ProjectSettings;
   fields: FieldDef[];
+  layout: LayoutSettings;
+  frontMatter: FrontMatter;
 }
 
 export function newId(): string {
@@ -158,6 +175,7 @@ export function emptyEntry(targetLangs: string[], headword = ''): EntryDoc {
     senses: [emptySense(targetLangs)],
     relations: [],
     footnotes: [],
+    images: [],
   };
 }
 
