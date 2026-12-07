@@ -1,0 +1,35 @@
+appId: org.lexiconstudio.app
+productName: Lexicon Studio
+copyright: Copyright © 2026
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+asar: true
+fileAssociations:
+  - ext: lexproj
+    name: Lexicon Studio Project
+    description: Lexicon Studio dictionary project
+    role: Editor
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: LexiconStudio-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  installerLanguages: [ar_SA, fr_FR, en_US]
+  multiLanguageInstaller: true
+mac:
+  target:
+    - target: dmg
+      arch: [x64, arm64]
+  category: public.app-category.productivity
+  artifactName: LexiconStudio-${version}-${arch}.${ext}
+linux:
+  target: [AppImage]
+  category: Office

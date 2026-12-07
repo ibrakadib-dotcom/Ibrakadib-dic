@@ -1,0 +1,170 @@
+/** Domain model shared by the main process and the UI. */
+import type { SortMode } from './lang/sortKey';
+import type { HamzaMode, TaMarbutaMode } from './lang/arabic/collate';
+
+export type EntryStatus = 'draft' | 'review' | 'approved';
+export const ENTRY_STATUSES: EntryStatus[] = ['draft', 'review', 'approved'];
+
+export type RelationType = 'synonym' | 'antonym' | 'see' | 'compare';
+export const RELATION_TYPES: RelationType[] = ['synonym', 'antonym', 'see', 'compare'];
+
+export type FieldType = 'text' | 'select' | 'multiselect' | 'number' | 'bool';
+export type FieldLevel = 'entry' | 'sense';
+
+export interface ProjectLanguage {
+  code: string;            // 'ar' | 'fr' | 'en' | …
+  role: 'source' | 'target';
+  position: number;
+}
+
+export interface FieldDef {
+  id: string;
+  key: string;             // 'pattern', 'pos', … or 'custom_…'
+  labels: { ar: string; fr: string; en: string };
+  type: FieldType;
+  options: string[];       // for select / multiselect
+  level: FieldLevel;
+  builtin: boolean;
+  visible: boolean;
+  position: number;
+}
+
+export interface ProjectSettings {
+  title: string;
+  author: string;
+  languages: ProjectLanguage[];
+  sortMode: SortMode;
+  ignoreArticle: boolean;
+  hamzaMode: HamzaMode;
+  taMarbuta: TaMarbutaMode;
+  backwardAccents: boolean;
+  /** Whether the root field is shown in the editor. */
+  showRoot: boolean;
+}
+
+export interface Translation { id: string; lang: string; text: string }
+
+export interface Example {
+  id: string;
+  /** Example text per language code. */
+  texts: Record<string, string>;
+}
+
+export interface Sense {
+  id: string;
+  definition: string;
+  translations: Translation[];
+  examples: Example[];
+  fields: Record<string, string>;   // field key → value (JSON for multiselect)
+}
+
+export interface Relation {
+  id: string;
+  type: RelationType;
+  toEntryId: string | null;
+  /** Text shown if the target is missing; kept in sync with the target headword. */
+  toText: string;
+}
+
+export interface Footnote { id: string; text: string }
+
+/** A complete entry as edited in the UI and saved as one unit. */
+export interface EntryDoc {
+  id: string;
+  headword: string;
+  sortAs: string;
+  root: string;
+  homonymNo: number | null;
+  status: EntryStatus;
+  aiFlag: boolean;
+  fields: Record<string, string>;
+  senses: Sense[];
+  relations: Relation[];
+  footnotes: Footnote[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/** Lightweight row for the entry list. */
+export interface EntrySummary {
+  id: string;
+  headword: string;
+  homonymNo: number | null;
+  chapter: string;
+  status: EntryStatus;
+  aiFlag: boolean;
+  root: string;
+  /** First translation of the first sense, for the list's second line. */
+  gloss: string;
+}
+
+export interface SearchQuery {
+  text: string;
+  /** 'all' searches headwords and translations; 'root' matches the root only. */
+  scope: 'all' | 'headword' | 'translation' | 'root';
+  status: EntryStatus | 'all';
+}
+
+export type QualityIssueKind =
+  | 'duplicate'
+  | 'broken-reference'
+  | 'missing-translation'
+  | 'empty-sense'
+  | 'missing-root';
+
+export interface QualityIssue {
+  kind: QualityIssueKind;
+  entryId: string;
+  headword: string;
+  detail: string;
+}
+
+export interface ProjectStats {
+  total: number;
+  byStatus: Record<EntryStatus, number>;
+  byChapter: { chapter: string; count: number }[];
+}
+
+export interface ProjectInfo {
+  path: string;
+  settings: ProjectSettings;
+  fields: FieldDef[];
+}
+
+export function newId(): string {
+  return globalThis.crypto.randomUUID();
+}
+
+export function emptySense(targetLangs: string[]): Sense {
+  return {
+    id: newId(),
+    definition: '',
+    translations: targetLangs.map((lang) => ({ id: newId(), lang, text: '' })),
+    examples: [],
+    fields: {},
+  };
+}
+
+export function emptyEntry(targetLangs: string[], headword = ''): EntryDoc {
+  return {
+    id: newId(),
+    headword,
+    sortAs: '',
+    root: '',
+    homonymNo: null,
+    status: 'draft',
+    aiFlag: false,
+    fields: {},
+    senses: [emptySense(targetLangs)],
+    relations: [],
+    footnotes: [],
+  };
+}
+
+export function targetLanguages(settings: ProjectSettings): string[] {
+  return settings.languages.filter((l) => l.role === 'target').sort((a, b) => a.position - b.position).map((l) => l.code);
+}
+
+export function sourceLanguage(settings: ProjectSettings): string {
+  return settings.languages.find((l) => l.role === 'source')?.code ?? 'ar';
+}

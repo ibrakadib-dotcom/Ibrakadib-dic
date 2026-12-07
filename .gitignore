@@ -1,0 +1,8 @@
+node_modules/
+out/
+release/
+*.lexproj
+*.lexproj-wal
+*.lexproj-shm
+.DS_Store
+coverage/
