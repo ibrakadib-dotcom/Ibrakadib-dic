@@ -140,7 +140,7 @@ export function App() {
       {dialog === 'book' && info && <BookPreview />}
       {dialog === 'about' && (
         <Modal title={t('menu.about')} onClose={() => useApp.getState().setDialog(null)}>
-          <p><strong>{t('app.name')}</strong> — Lexicon Studio 0.1.0</p>
+          <p><strong>{t('app.name')}</strong> — Lexicon Studio 0.2.0</p>
           <p>{t('app.tagline')}</p>
           <p className="muted">Fonts: Amiri, Noto Naskh Arabic, Noto Sans Arabic, Noto Serif — SIL Open Font License.</p>
         </Modal>

@@ -20,6 +20,8 @@ jobs:
       - run: npm run build
       - name: End-to-end test (Electron under Xvfb)
         run: xvfb-run -a node tests/e2e/smoke.mjs
+      - name: Layout & export test (pagination, PDF, Word)
+        run: xvfb-run -a node tests/e2e/layout.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: e2e-screenshots, path: tests/e2e/screenshots }
