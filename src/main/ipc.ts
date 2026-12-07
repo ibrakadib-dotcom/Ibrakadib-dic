@@ -14,6 +14,8 @@ import { jobFor, renderPdf, reportDone, reportProgress } from './export/pdf';
 import { buildDocx } from './export/docx';
 import type { LexEvent } from '@shared/api';
 import type { MediaInfo } from '@shared/types';
+import type { FontFaceInfo } from '@shared/fonts/registry';
+import { FontError } from '@shared/fonts/sfnt';
 
 let project: Project | null = null;
 
@@ -44,7 +46,7 @@ export function currentProject(): Project | null {
 }
 
 function info(p: Project): ProjectInfo {
-  return { path: p.path, settings: p.settings, fields: p.listFields(), layout: p.layout, frontMatter: p.frontMatter };
+  return { path: p.path, settings: p.settings, fields: p.listFields(), layout: p.layout, frontMatter: p.frontMatter, cover: p.cover, fonts: p.listFonts() };
 }
 
 function need(): Project {
@@ -147,24 +149,49 @@ const handlers: Handlers = {
   },
   'media:info': (_w, ids) => ids.map((id) => need().mediaInfo(id)).filter((m): m is MediaInfo => m !== null),
 
+  'fonts:import': async (win) => {
+    const p = need();
+    const opts = { properties: ['openFile' as const, 'multiSelections' as const], filters: [{ name: 'Fonts', extensions: ['ttf', 'otf', 'woff'] }] };
+    const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
+    const added: FontFaceInfo[] = [];
+    const errors: { file: string; code: string; message: string }[] = [];
+    if (!r.canceled) {
+      for (const file of r.filePaths) {
+        try {
+          added.push(p.addFont(new Uint8Array(readFileSync(file))));
+        } catch (e) {
+          errors.push({ file: basename(file), code: e instanceof FontError ? e.code : 'invalid', message: (e as Error).message });
+        }
+      }
+    }
+    return { info: info(p), added, errors };
+  },
+  'fonts:delete': (_w, id) => { need().deleteFont(id); return info(need()); },
+  'fonts:missing': (_w, id, text) => need().fontMissing(id, text),
+  'project:saveCover': (_w, c) => { need().saveCover(c); return info(need()); },
+  'templates:list': (_w, kind) => need().listTemplates(kind),
+  'templates:save': (_w, t) => need().saveTemplate(t),
+  'templates:delete': (_w, id) => { need().deleteTemplate(id); },
+
   'export:run': async (win, opts) => {
     const p = need();
-    const ext = opts.format;
-    const base = (p.frontMatter.title || p.settings.title || 'dictionary').replace(/[\\/:*?"<>|]/g, '_');
+    const ext = opts.format === 'docx' ? 'docx' : 'pdf';
+    const base = (p.frontMatter.title || p.settings.title || 'dictionary').replace(/[\\/:*?"<>|]/g, '_')
+      + (opts.format === 'cover' ? '-cover' : '');
     const dlg = { defaultPath: `${base}.${ext}`, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] };
     const r = win ? await dialog.showSaveDialog(win, dlg) : await dialog.showSaveDialog(dlg);
     if (r.canceled || !r.filePath) return null;
     const job = buildJob(p, opts);
-    if (opts.format === 'pdf') {
-      const { pdf, pages } = await renderPdf(job, (done, total) => sendTo(win, { type: 'export-progress', done, total, stage: 'layout' }));
+    if (opts.format === 'pdf' || opts.format === 'cover') {
+      const { pdf, pages, cover } = await renderPdf(job, (done, total) => sendTo(win, { type: 'export-progress', done, total, stage: 'layout' }));
       writeFileSync(r.filePath, pdf);
-      return { path: r.filePath, pages, format: 'pdf' };
+      return { path: r.filePath, pages, format: opts.format, cover };
     }
     sendTo(win, { type: 'export-progress', done: 0, total: 1, stage: 'docx' });
     const data = await buildDocx(job, (id) => {
       const m = p.getMedia(id);
       return m ? { info: m, data: m.data } : null;
-    });
+    }, (id) => p.fontData(id)?.data ?? null);
     writeFileSync(r.filePath, data);
     return { path: r.filePath, pages: 0, format: 'docx' };
   },

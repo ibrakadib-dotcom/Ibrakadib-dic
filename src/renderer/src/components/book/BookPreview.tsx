@@ -78,7 +78,7 @@ export function BookPreview() {
         <PagedBook input={input} scale={zoom} spread={spread} debounce={0}
           bleed={marks ? info.layout.pdf.bleed : 0} cropMarks={marks}
           emptyText={t('book.loading')}
-          onResult={setResult}
+          onResult={(r) => { setResult(r); if (r && front && indexes) useApp.setState({ bookPages: r.pages.length }); }}
           onEntryClick={(id) => { close(); void useApp.getState().select(id); }} />
       </div>
     </div>

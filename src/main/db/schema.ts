@@ -164,4 +164,8 @@ export const MIGRATIONS: string[] = [
     tokenize = 'unicode61 remove_diacritics 0'
   );
   `,
+
+  /* v2: font metadata (names, coverage, embedding rights) as JSON */ `
+  ALTER TABLE fonts ADD COLUMN info TEXT;
+  `,
 ];

@@ -1,8 +1,11 @@
 /** Data passed between the UI, the main process and the hidden print window. */
 import type { EntryDoc, FieldDef, MediaInfo, ProjectSettings } from '../types';
 import type { FrontMatter, LayoutSettings } from './settings';
+import type { CoverSettings } from './cover';
+import type { FontFaceInfo } from '../fonts/registry';
 
-export type ExportFormat = 'pdf' | 'docx';
+/** 'cover' = the cover wrap (back, spine, front) as a one-page PDF. */
+export type ExportFormat = 'pdf' | 'docx' | 'cover';
 
 export interface ExportOptions {
   format: ExportFormat;
@@ -25,6 +28,9 @@ export interface PrintJob {
   frontMatter: FrontMatter;
   entries: EntryDoc[];
   media: MediaInfo[];
+  /** Imported font faces the print window must load. */
+  fonts: FontFaceInfo[];
+  cover: CoverSettings;
   options: ExportOptions;
 }
 
@@ -34,6 +40,8 @@ export interface PrintResult {
   pages: number;
   /** Page size of the PDF sheet in mm (trim + bleed + marks). */
   sheet: { width: number; height: number };
+  /** Cover export: interior pages and spine width used. */
+  cover?: { pages: number; spine: number };
 }
 
-export interface ExportResult { path: string; pages: number; format: ExportFormat }
+export interface ExportResult { path: string; pages: number; format: ExportFormat; cover?: { pages: number; spine: number } }

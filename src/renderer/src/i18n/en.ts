@@ -4,6 +4,7 @@ import { CONTENT_STRINGS } from '@shared/i18n/content';
 const en: Strings = {
   app: { name: 'Lexicon Studio', tagline: 'Write, typeset and publish bilingual and trilingual dictionaries' },
   menu: {
+    fonts: 'Fonts…', templates: 'Layout Templates…', cover: 'Cover…',
     book: 'Book', layout: 'Page Layout…', frontMatter: 'Front Matter & Indexes…', bookPreview: 'Book Preview', export: 'Export…',
     file: 'File', edit: 'Edit', entry: 'Entry', view: 'View', tools: 'Tools', help: 'Help',
     newProject: 'New Project…', openProject: 'Open Project…', closeProject: 'Close Project', projectSettings: 'Project Settings…',
@@ -76,7 +77,12 @@ const en: Strings = {
     fit: 'Fit width', export: 'Export…', loading: 'Loading entries…',
   },
   layout: {
-    title: 'Page layout', revert: 'Discard changes', tabs: { page: 'Page & columns', text: 'Font & text', heads: 'Running heads & numbering', notes: 'Notes & print' },
+    accent: 'Accent colour', chapterStyle: 'Letter heading style', headRule: 'Rule under the running head',
+    chapterStyles: { rule: 'Rule below', plain: 'Plain', boxed: 'Boxed', inverse: 'White on accent', ornament: '۞ Ornament', double: 'Double rules' },
+    stylesHint: 'Change the font, size or colour of any element. “—” keeps the default. Size is relative to the surrounding text.',
+    element: 'Element', font: 'Font', scale: 'Size', color: 'Colour', resetStyle: 'Reset',
+    el: { headword: 'Headword', grammar: 'Part of speech & labels', root: 'Root', senseNo: 'Sense number', definition: 'Definition', translation: 'Translation', example: 'Example', exampleTranslation: 'Example translation', relation: 'Cross-referenced word', footnote: 'Footnote', chapter: 'Letter heading', runningHead: 'Running head', folio: 'Page number', indexWord: 'Index word' },
+    title: 'Page layout', revert: 'Discard changes', tabs: { page: 'Page & columns', text: 'Font & text', styles: 'Styles', heads: 'Running heads & numbering', notes: 'Notes & print' },
     paper: 'Paper size', custom: 'Custom size', width: 'Width', height: 'Height',
     margins: 'Margins', top: 'Top', bottom: 'Bottom', inner: 'Inner (binding)', outer: 'Outer',
     mirrorHint: 'Mirrored margins: the binding is on the right of odd pages in an Arabic book, on the left in a Latin-script book.',
@@ -105,10 +111,35 @@ const en: Strings = {
     indexFor: 'Reverse index: {{lang}}', indexColumns: 'Index columns',
   },
   export: {
+    cover: 'Cover', coverHint: 'The whole cover (back, spine, front) on one PDF page at the printer’s size. The spine width comes from the page count.',
     title: 'Export dictionary', run: 'Export…', working: 'Exporting…', done: 'Exported ({{n}} pages).', reveal: 'Show file',
     pdf: 'Print-ready PDF', docx: 'Word document', pdfHint: 'Exactly the layout of the preview, fonts embedded, optional crop marks and bleed.',
     docxHint: 'Editable document: columns, guide words in the header, real footnotes, table of contents and indexes with page numbers Word updates.',
     content: 'Content', approvedOnly: 'Approved entries only', chapters: 'Letters', allChapters: 'All letters',
+  },
+  templates: {
+    title: 'Layout templates', hint: 'Each card shows the first page of your dictionary in that template. Applying changes fonts, columns and styles, and keeps numbering and PDF options.',
+    keepPage: 'Keep the current paper size and margins', saveCurrent: 'Save current layout as template…', saveAs: 'Save as template…',
+    namePrompt: 'Template name:', apply: 'Apply', cols: '{{n}} cols',
+  },
+  fonts: {
+    title: 'Fonts', import: 'Import fonts (TTF / OTF / WOFF)…', bundled: 'Bundled', imported: 'Imported ({{n}})',
+    useArabic: 'Use for Arabic text', useLatin: 'Use for Latin text', sample: 'Sample text', size: 'Size',
+    regular: 'Regular', bold: 'Bold', italic: 'Italic', missing: '{{n}} characters missing from this font:', allPresent: 'Every character of the sample is in the font ✓',
+    bundledHint: 'Shipped with the app (free OFL licence) and embedded in PDFs.',
+    embeddable: 'Embedding allowed', notEmbeddable: 'Licence forbids embedding',
+    confirmUsed: 'The font “{{f}}” is used in the book. Delete it? A fallback font will be used.',
+    err: { woff2: 'WOFF2 is not supported; import the TTF or OTF file.', invalid: 'Not a valid font file.', collection: 'Font collections (TTC) are not supported; import a single font.' },
+  },
+  cover: {
+    title: 'Cover', tabs: { design: 'Design', text: 'Texts', image: 'Image', print: 'Spine & print' },
+    bg: 'Background', fg: 'Text', accent: 'Accent', titleFont: 'Title font', textFont: 'Text font',
+    textHint: 'Empty fields are taken from the title page.', backText: 'Back cover text',
+    imageHint: 'Front cover picture (PNG or JPG, at least 300 dpi for print).', chooseImage: 'Choose image…', removeImage: 'Remove image', opacity: 'Opacity',
+    spine: 'Spine', autoPages: 'Take the page count from the book', pages: 'Page count', thickness: 'Thickness of one leaf',
+    spineIs: 'Spine width: {{mm}} mm', estimated: 'estimated until the book is previewed or exported', spineText: 'Title and author on the spine',
+    barcode: 'ISBN barcode on the back cover', noIsbn: 'No valid ISBN on the copyright page.',
+    export: 'Export cover PDF…', exported: 'Cover exported: {{pages}} pages, {{spine}} mm spine.', front: 'Front', back: 'Back',
   },
   common: { ok: 'OK', cancel: 'Cancel', yes: 'Yes', no: 'No', close: 'Close', delete: 'Delete' },
 };

@@ -7,14 +7,15 @@ import { useTranslation } from 'react-i18next';
 import type { EntryDoc, MediaInfo } from '@shared/types';
 import type { PlanInput } from '@shared/layout/plan';
 import { PAGE_PRESETS, type LayoutSettings, type PagePreset } from '@shared/layout/settings';
-import { PRINT_FONTS } from '@shared/layout/printCss';
+import { availableFamilies } from '@shared/fonts/registry';
+import { CHAPTER_STYLES, TEXT_STYLE_KEYS, type TextStyle, type TextStyleKey } from '@shared/layout/settings';
 import type { NumeralStyle } from '@shared/lang/numerals';
 import { api } from '../../lib/api';
 import { useApp } from '../../stores/app';
 import { PagedBook } from '../book/PagedBook';
 import { Modal } from './Modal';
 
-type Tab = 'page' | 'text' | 'heads' | 'notes';
+type Tab = 'page' | 'text' | 'styles' | 'heads' | 'notes';
 const NUMERALS: NumeralStyle[] = ['western', 'arabic-indic', 'roman', 'roman-upper', 'abjad'];
 const SAMPLE = 40;
 
@@ -41,6 +42,16 @@ export function LayoutDialog() {
   const [sample, setSample] = useState<EntryDoc[]>([]);
   const [media, setMedia] = useState<MediaInfo[]>([]);
   const set = <K extends keyof LayoutSettings>(k: K, v: LayoutSettings[K]) => setL((p) => ({ ...p, [k]: v }));
+  const families = availableFamilies(info.fonts);
+  const setStyle = (k: TextStyleKey, patch: Partial<TextStyle>) => setL((p) => {
+    const next: TextStyle = { ...p.styles[k], ...patch };
+    (Object.keys(next) as (keyof TextStyle)[]).forEach((x) => { if (next[x] === undefined || next[x] === '') delete next[x]; });
+    const styles = { ...p.styles };
+    if (Object.keys(next).length) styles[k] = next; else delete styles[k];
+    return { ...p, styles };
+  });
+  const tri = (v: boolean | undefined) => (v === undefined ? '' : v ? '1' : '0');
+  const fromTri = (s: string) => (s === '' ? undefined : s === '1');
 
   // Sample: entries around the selected one (or the first ones).
   useEffect(() => {
@@ -77,6 +88,7 @@ export function LayoutDialog() {
     <Modal wide title={t('layout.title')} onClose={close}
       footer={<>
         <button type="button" className="btn" onClick={() => setL(info.layout)}>{t('layout.revert')}</button>
+        <button type="button" className="btn" onClick={() => useApp.getState().setDialog('templates')}>{t('templates.title')}…</button>
         <span className="spacer" />
         <button type="button" className="btn" onClick={close}>{t('common.cancel')}</button>
         <button type="button" className="btn primary" onClick={() => void save()}>{t('settings.save')}</button>
@@ -84,7 +96,7 @@ export function LayoutDialog() {
       <div className="layout-dialog">
         <div className="layout-form">
           <div className="tabs" role="tablist">
-            {(['page', 'text', 'heads', 'notes'] as Tab[]).map((k) => (
+            {(['page', 'text', 'styles', 'heads', 'notes'] as Tab[]).map((k) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
                 {t(`layout.tabs.${k}`)}
               </button>
@@ -136,12 +148,12 @@ export function LayoutDialog() {
               <div className="grid2">
                 <label className="field"><span className="field-label">{t('layout.fontArabic')}</span>
                   <select className="input" value={l.fonts.arabic} onChange={(e) => set('fonts', { ...l.fonts, arabic: e.target.value })}>
-                    {PRINT_FONTS.arabic.map((f) => <option key={f} value={f} style={{ fontFamily: f }}>{f}</option>)}
+                    {families.filter((f) => f.scripts.arabic).map((f) => <option key={f.family} value={f.family}>{f.family}{f.bundled ? '' : ' ★'}</option>)}
                   </select>
                 </label>
                 <label className="field"><span className="field-label">{t('layout.fontLatin')}</span>
                   <select className="input" value={l.fonts.latin} onChange={(e) => set('fonts', { ...l.fonts, latin: e.target.value })}>
-                    {PRINT_FONTS.latin.map((f) => <option key={f} value={f} style={{ fontFamily: f }}>{f}</option>)}
+                    {families.filter((f) => f.scripts.latin).map((f) => <option key={f.family} value={f.family}>{f.family}{f.bundled ? '' : ' ★'}</option>)}
                   </select>
                 </label>
                 <Num label={t('layout.fontSize')} unit="pt" min={6} max={18} step={0.5} value={l.fontSize} onChange={(v) => set('fontSize', v)} />
@@ -152,6 +164,47 @@ export function LayoutDialog() {
               </div>
               <label className="check"><input type="checkbox" checked={l.justify} onChange={(e) => set('justify', e.target.checked)} /> {t('layout.justify')}</label>
               <p className="hint">{t('layout.fontsHint')}</p>
+            </div>
+          )}
+
+          {tab === 'styles' && (
+            <div className="form">
+              <div className="grid2">
+                <label className="field"><span className="field-label">{t('layout.accent')}</span>
+                  <input type="color" className="input color" value={l.accent} onChange={(e) => set('accent', e.target.value)} /></label>
+                <label className="field"><span className="field-label">{t('layout.chapterStyle')}</span>
+                  <select className="input" value={l.chapterStyle} onChange={(e) => set('chapterStyle', e.target.value as LayoutSettings['chapterStyle'])}>
+                    {CHAPTER_STYLES.map((c) => <option key={c} value={c}>{t(`layout.chapterStyles.${c}`)}</option>)}
+                  </select></label>
+              </div>
+              <label className="check"><input type="checkbox" checked={l.headRule} onChange={(e) => set('headRule', e.target.checked)} /> {t('layout.headRule')}</label>
+              <p className="hint">{t('layout.stylesHint')}</p>
+              <table className="styles-table">
+                <thead><tr><th>{t('layout.element')}</th><th>{t('layout.font')}</th><th>{t('layout.scale')}</th><th>B</th><th><i>I</i></th><th>{t('layout.color')}</th><th /></tr></thead>
+                <tbody>
+                  {TEXT_STYLE_KEYS.map((k) => {
+                    const st = l.styles[k] ?? {};
+                    return (
+                      <tr key={k} className={Object.keys(st).length ? 'set' : ''}>
+                        <td>{t(`layout.el.${k}`)}</td>
+                        <td><select className="input" value={st.font ?? ''} onChange={(e) => setStyle(k, { font: e.target.value || undefined })}>
+                          <option value="">—</option>
+                          {families.map((f) => <option key={f.family} value={f.family}>{f.family}</option>)}
+                        </select></td>
+                        <td><input className="input" type="number" min={0.5} max={3} step={0.05} value={st.scale ?? ''} placeholder="1"
+                          onChange={(e) => setStyle(k, { scale: e.target.value ? Number(e.target.value) : undefined })} /></td>
+                        <td><select className="input" value={tri(st.bold)} onChange={(e) => setStyle(k, { bold: fromTri(e.target.value) })}>
+                          <option value="">—</option><option value="1">✓</option><option value="0">✗</option></select></td>
+                        <td><select className="input" value={tri(st.italic)} onChange={(e) => setStyle(k, { italic: fromTri(e.target.value) })}>
+                          <option value="">—</option><option value="1">✓</option><option value="0">✗</option></select></td>
+                        <td><input type="color" className="input color" value={st.color ?? '#111111'} onChange={(e) => setStyle(k, { color: e.target.value })} /></td>
+                        <td>{Object.keys(st).length > 0 && <button type="button" className="icon-btn" title={t('layout.resetStyle')}
+                          onClick={() => setL((p) => { const s = { ...p.styles }; delete s[k]; return { ...p, styles: s }; })}>↺</button>}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
 

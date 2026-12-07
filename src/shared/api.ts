@@ -7,6 +7,9 @@ import type {
 } from './types';
 import type { FrontMatter, LayoutSettings } from './layout/settings';
 import type { ExportOptions, ExportResult, PrintJob, PrintResult } from './layout/job';
+import type { CoverSettings } from './layout/cover';
+import type { FontFaceInfo } from './fonts/registry';
+import type { UserTemplate } from './types';
 
 export interface RecentProject { path: string; title: string; openedAt: string }
 
@@ -38,6 +41,19 @@ export interface LexApi {
   // media (images stored inside the project file)
   'media:import': () => Promise<MediaInfo[]>;
   'media:info': (ids: string[]) => Promise<MediaInfo[]>;
+
+  // fonts imported into the project
+  /** Pick TTF/OTF/WOFF files and import them; failures are reported per file. */
+  'fonts:import': () => Promise<{ info: ProjectInfo; added: FontFaceInfo[]; errors: { file: string; code: string; message: string }[] }>;
+  'fonts:delete': (id: string) => Promise<ProjectInfo>;
+  /** Characters of `text` an imported face lacks. */
+  'fonts:missing': (id: string, text: string) => Promise<string[]>;
+
+  // cover and templates
+  'project:saveCover': (cover: CoverSettings) => Promise<ProjectInfo>;
+  'templates:list': (kind: 'interior' | 'cover') => Promise<UserTemplate[]>;
+  'templates:save': (t: Omit<UserTemplate, 'id'> & { id?: string }) => Promise<UserTemplate>;
+  'templates:delete': (id: string) => Promise<void>;
 
   // export
   'export:run': (opts: ExportOptions) => Promise<ExportResult | null>;

@@ -22,6 +22,8 @@ jobs:
         run: xvfb-run -a node tests/e2e/smoke.mjs
       - name: Layout & export test (pagination, PDF, Word)
         run: xvfb-run -a node tests/e2e/layout.mjs
+      - name: Fonts, templates & cover test
+        run: xvfb-run -a node tests/e2e/design.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: e2e-screenshots, path: tests/e2e/screenshots }

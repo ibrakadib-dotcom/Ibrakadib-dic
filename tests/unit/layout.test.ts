@@ -12,6 +12,7 @@ import { buildReverseIndex } from '@shared/layout/reverseIndex';
 import { defaultFrontMatter, defaultLayout, isValidIsbn, mergeFrontMatter, mergeLayout } from '@shared/layout/settings';
 import { entryChapter, entrySortKey, type CollationSettings } from '@shared/lang/sortKey';
 import { emptyEntry, newId, type EntryDoc } from '@shared/types';
+import { defaultCover } from '@shared/layout/cover';
 
 const settings = defaultSettings({ title: 'معجم', author: 'م. ك.' });
 const coll: CollationSettings = { lang: 'ar', sortMode: 'alphabetical', ignoreArticle: true, backwardAccents: false };
@@ -115,7 +116,7 @@ describe('Word export', () => {
   it('produces a docx with mirrored margins, RTL sections, guide words, footnotes and the reverse index', async () => {
     const job = {
       settings, fields: [], layout: defaultLayout('ar'), frontMatter: { ...defaultFrontMatter('معجم'), reverseIndexes: ['fr'] },
-      entries: words, media: [],
+      entries: words, media: [], fonts: [], cover: defaultCover(),
       options: { format: 'docx' as const, chapters: [], approvedOnly: false, includeFrontMatter: true, includeIndexes: true, cropMarks: false, bleed: 0 },
     };
     const files = unzipSync(await buildDocx(job, () => null));

@@ -8,6 +8,28 @@ import '@fontsource/noto-sans-arabic/600.css';
 import '@fontsource/noto-serif/400.css';
 import '@fontsource/noto-serif/700.css';
 import '@fontsource/noto-serif/400-italic.css';
+import '@fontsource/scheherazade-new/400.css';
+import '@fontsource/scheherazade-new/700.css';
+import { fontUrl, type FontFaceInfo } from '@shared/fonts/registry';
+
+const registered = new Map<string, FontFace>();
+
+/**
+ * Make the project's imported faces available to the page (and so to the
+ * paginator and to printing). Faces no longer in the project are removed.
+ */
+export async function registerProjectFonts(faces: FontFaceInfo[]): Promise<void> {
+  const keep = new Set(faces.map((f) => f.id));
+  for (const [id, ff] of registered) {
+    if (!keep.has(id)) { document.fonts.delete(ff); registered.delete(id); }
+  }
+  await Promise.all(faces.filter((f) => !registered.has(f.id)).map(async (f) => {
+    const ff = new FontFace(f.family, `url("${fontUrl(f.id)}")`, { weight: String(f.weight), style: f.style });
+    registered.set(f.id, ff);
+    document.fonts.add(ff);
+    try { await ff.load(); } catch { /* a broken face falls back to the next family */ }
+  }));
+}
 
 /**
  * Loads every face (all weights, styles and unicode-range subsets) of the
@@ -20,4 +42,10 @@ export async function loadPrintFonts(families: string[]): Promise<void> {
   document.fonts.forEach((f) => { if (wanted.has(f.family.replace(/['"]/g, '').toLowerCase())) faces.push(f); });
   await Promise.all(faces.map((f) => f.load().catch(() => f)));
   await document.fonts.ready;
+}
+
+/** Every family a layout may use (body fonts, style overrides, fallbacks). */
+export function bookFamilies(layout: { fonts: { arabic: string; latin: string }; styles: Record<string, { font?: string } | undefined> }): string[] {
+  return [...new Set([layout.fonts.arabic, layout.fonts.latin, ...Object.values(layout.styles).map((s) => s?.font ?? ''),
+    'Amiri', 'Noto Naskh Arabic', 'Noto Serif'].filter(Boolean))];
 }

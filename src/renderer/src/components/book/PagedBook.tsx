@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { buildPlan, type PlanInput } from '@shared/layout/plan';
 import { printCss } from '@shared/layout/printCss';
 import { paginate, type PaginateResult } from '../../layout/paginator';
-import { loadPrintFonts } from '../../fonts';
+import { bookFamilies, loadPrintFonts } from '../../fonts';
 
 const MM = 96 / 25.4;
 let scopeSeq = 0;
@@ -29,6 +29,8 @@ export interface PagedBookProps {
   followActive?: boolean;
   /** Wait this long after the last input change before re-paginating (ms). */
   debounce?: number;
+  /** Show only the first pages (template thumbnails). */
+  maxPages?: number;
   emptyText?: string;
   onResult?: (r: PaginateResult | null) => void;
   onEntryClick?: (id: string) => void;
@@ -70,7 +72,7 @@ export function PagedBook(props: PagedBookProps) {
     const timer = setTimeout(() => void (async () => {
       const plan = buildPlan(input);
       styleRef.current!.textContent = `.${scope} { ${printCss(input.layout)} }`;
-      await loadPrintFonts([input.layout.fonts.arabic, input.layout.fonts.latin, 'Amiri', 'Noto Naskh Arabic', 'Noto Serif']);
+      await loadPrintFonts(bookFamilies(input.layout));
       if (signal.cancelled || !pagesRef.current) return;
       const work = document.createElement('div');
       work.className = 'paged-work lx-book';
@@ -90,7 +92,8 @@ export function PagedBook(props: PagedBookProps) {
         const pages = pagesRef.current;
         pages.replaceChildren();
         pages.dir = plan.bookDir;
-        for (const p of r.pages) {
+        pages.lang = plan.ctx.sourceLang;
+        for (const p of r.pages.slice(0, cbs.current.maxPages ?? Infinity)) {
           const box = document.createElement('div');
           box.className = 'paged-box';
           box.dataset.page = String(p.number);
@@ -154,7 +157,7 @@ export function PagedBook(props: PagedBookProps) {
         </div>
       )}
       {!input && props.emptyText && <div className="paged-empty">{props.emptyText}</div>}
-      <div className="paged-pages" ref={pagesRef} />
+      <div className="paged-pages lx-book" ref={pagesRef} />
     </div>
   );
 }

@@ -27,6 +27,9 @@ import { LayoutDialog } from './components/dialogs/Layout';
 import { FrontMatterDialog } from './components/dialogs/FrontMatter';
 import { ExportDialog } from './components/dialogs/Export';
 import { BookPreview } from './components/book/BookPreview';
+import { FontsDialog } from './components/dialogs/Fonts';
+import { TemplatesDialog } from './components/dialogs/Templates';
+import { CoverDialog } from './components/cover/CoverDialog';
 
 export function App() {
   const { t } = useTranslation();
@@ -71,6 +74,9 @@ export function App() {
       case 'frontMatter': if (s.info) s.setDialog('frontMatter'); break;
       case 'bookPreview': if (s.info) s.setDialog('book'); break;
       case 'exportBook': if (s.info) s.setDialog('export'); break;
+      case 'fonts': if (s.info) s.setDialog('fonts'); break;
+      case 'templates': if (s.info) s.setDialog('templates'); break;
+      case 'cover': if (s.info) s.setDialog('cover'); break;
     }
   }, [t]);
 
@@ -101,6 +107,7 @@ export function App() {
       const map: Record<string, ActionId> = {
         'project.new': 'newProject', 'project.open': 'openProject', 'entry.new': 'newEntry',
         'book.layout': 'layout', 'book.frontMatter': 'frontMatter', 'book.preview': 'bookPreview', 'book.export': 'exportBook',
+        'book.fonts': 'fonts', 'book.templates': 'templates', 'book.cover': 'cover',
       };
       if (map[ev.command]) void runAction(map[ev.command]);
     } else if (ev.type === 'project-opened') {
@@ -138,11 +145,14 @@ export function App() {
       {dialog === 'frontMatter' && info && <FrontMatterDialog />}
       {dialog === 'export' && info && <ExportDialog />}
       {dialog === 'book' && info && <BookPreview />}
+      {dialog === 'fonts' && info && <FontsDialog />}
+      {dialog === 'templates' && info && <TemplatesDialog />}
+      {dialog === 'cover' && info && <CoverDialog />}
       {dialog === 'about' && (
         <Modal title={t('menu.about')} onClose={() => useApp.getState().setDialog(null)}>
-          <p><strong>{t('app.name')}</strong> — Lexicon Studio 0.2.0</p>
+          <p><strong>{t('app.name')}</strong> — Lexicon Studio 0.3.0</p>
           <p>{t('app.tagline')}</p>
-          <p className="muted">Fonts: Amiri, Noto Naskh Arabic, Noto Sans Arabic, Noto Serif — SIL Open Font License.</p>
+          <p className="muted">Fonts: Amiri, Scheherazade New, Noto Naskh Arabic, Noto Sans Arabic, Noto Serif — SIL Open Font License.</p>
         </Modal>
       )}
     </div>

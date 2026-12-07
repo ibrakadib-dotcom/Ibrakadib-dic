@@ -4,6 +4,7 @@ import { CONTENT_STRINGS } from '@shared/i18n/content';
 const fr: Strings = {
   app: { name: 'Lexicon Studio', tagline: 'Rédiger, mettre en page et publier des dictionnaires bilingues et trilingues' },
   menu: {
+    fonts: 'Polices…', templates: 'Modèles de mise en page…', cover: 'Couverture…',
     book: 'Livre', layout: 'Mise en page…', frontMatter: 'Pages liminaires et index…', bookPreview: 'Aperçu du livre', export: 'Exporter…',
     file: 'Fichier', edit: 'Édition', entry: 'Entrée', view: 'Affichage', tools: 'Outils', help: 'Aide',
     newProject: 'Nouveau projet…', openProject: 'Ouvrir un projet…', closeProject: 'Fermer le projet', projectSettings: 'Paramètres du projet…',
@@ -76,7 +77,12 @@ const fr: Strings = {
     fit: 'Ajuster', export: 'Exporter…', loading: 'Chargement des articles…',
   },
   layout: {
-    title: 'Mise en page', revert: 'Annuler les modifications', tabs: { page: 'Page et colonnes', text: 'Police et texte', heads: 'Titres courants et folios', notes: 'Notes et impression' },
+    accent: 'Couleur d’accent', chapterStyle: 'Décor des titres de lettre', headRule: 'Filet sous le titre courant',
+    chapterStyles: { rule: 'Filet', plain: 'Sans décor', boxed: 'Encadré', inverse: 'En réserve', ornament: 'Ornement ۞', double: 'Doubles filets' },
+    stylesHint: 'Changez la police, la taille ou la couleur d’un élément. « — » garde le réglage par défaut. La taille est relative au texte voisin.',
+    element: 'Élément', font: 'Police', scale: 'Taille', color: 'Couleur', resetStyle: 'Rétablir',
+    el: { headword: 'Entrée', grammar: 'Catégorie et marques', root: 'Racine', senseNo: 'Numéro de sens', definition: 'Définition', translation: 'Traduction', example: 'Exemple', exampleTranslation: 'Traduction de l’exemple', relation: 'Mot renvoyé', footnote: 'Note', chapter: 'Titre de lettre', runningHead: 'Titre courant', folio: 'Folio', indexWord: 'Mot de l’index' },
+    title: 'Mise en page', revert: 'Annuler les modifications', tabs: { page: 'Page et colonnes', text: 'Police et texte', styles: 'Styles', heads: 'Titres courants et folios', notes: 'Notes et impression' },
     paper: 'Format', custom: 'Format personnalisé', width: 'Largeur', height: 'Hauteur',
     margins: 'Marges', top: 'Haut', bottom: 'Bas', inner: 'Petit fond (reliure)', outer: 'Grand fond',
     mirrorHint: 'Marges en miroir : la reliure est à droite des pages impaires pour un livre arabe, à gauche pour un livre latin.',
@@ -105,10 +111,35 @@ const fr: Strings = {
     indexFor: 'Index inversé : {{lang}}', indexColumns: 'Colonnes de l’index',
   },
   export: {
+    cover: 'Couverture', coverHint: 'La couverture complète (4e, dos, 1re) sur une page PDF au format imprimeur. Le dos est calculé d’après le nombre de pages.',
     title: 'Exporter le dictionnaire', run: 'Exporter…', working: 'Export en cours…', done: 'Exporté ({{n}} pages).', reveal: 'Afficher le fichier',
     pdf: 'PDF prêt à imprimer', docx: 'Document Word', pdfHint: 'Exactement la mise en page de l’aperçu, polices incorporées, traits de coupe et fond perdu en option.',
     docxHint: 'Document modifiable : colonnes, mots-repères en en-tête, vraies notes, table des matières et index avec numéros de page mis à jour par Word.',
     content: 'Contenu', approvedOnly: 'Articles validés seulement', chapters: 'Lettres', allChapters: 'Toutes les lettres',
+  },
+  templates: {
+    title: 'Modèles de mise en page', hint: 'Chaque carte montre la première page de votre dictionnaire avec le modèle. Appliquer change polices, colonnes et styles, et garde la pagination et les options PDF.',
+    keepPage: 'Garder le format et les marges actuels', saveCurrent: 'Enregistrer la mise en page actuelle…', saveAs: 'Enregistrer comme modèle…',
+    namePrompt: 'Nom du modèle :', apply: 'Appliquer', cols: '{{n}} col.',
+  },
+  fonts: {
+    title: 'Polices', import: 'Importer des polices (TTF / OTF / WOFF)…', bundled: 'Intégrée', imported: 'Importée ({{n}})',
+    useArabic: 'Pour le texte arabe', useLatin: 'Pour le texte latin', sample: 'Texte d’essai', size: 'Taille',
+    regular: 'Normal', bold: 'Gras', italic: 'Italique', missing: '{{n}} caractères absents de cette police :', allPresent: 'Tous les caractères du texte d’essai sont présents ✓',
+    bundledHint: 'Police fournie avec l’application (licence libre OFL), incorporée aux PDF.',
+    embeddable: 'Incorporation permise', notEmbeddable: 'Licence interdisant l’incorporation',
+    confirmUsed: 'La police « {{f}} » est utilisée dans le livre. La supprimer ? Une police de remplacement sera utilisée.',
+    err: { woff2: 'Le format WOFF2 n’est pas pris en charge ; importez le TTF ou l’OTF.', invalid: 'Fichier de police invalide.', collection: 'Les collections (TTC) ne sont pas prises en charge.' },
+  },
+  cover: {
+    title: 'Couverture', tabs: { design: 'Modèle', text: 'Textes', image: 'Image', print: 'Dos et impression' },
+    bg: 'Fond', fg: 'Texte', accent: 'Accent', titleFont: 'Police du titre', textFont: 'Police du texte',
+    textHint: 'Les champs vides reprennent la page de titre.', backText: 'Texte de 4e de couverture',
+    imageHint: 'Image de la 1re de couverture (PNG ou JPG, 300 dpi au moins pour l’impression).', chooseImage: 'Choisir une image…', removeImage: 'Retirer l’image', opacity: 'Opacité',
+    spine: 'Dos', autoPages: 'Calculer le nombre de pages d’après le livre', pages: 'Nombre de pages', thickness: 'Épaisseur d’un feuillet',
+    spineIs: 'Largeur du dos : {{mm}} mm', estimated: 'estimée tant que le livre n’a pas été paginé', spineText: 'Titre et auteur sur le dos',
+    barcode: 'Code-barres ISBN en 4e de couverture', noIsbn: 'Aucun ISBN valide dans la page de copyright.',
+    export: 'Exporter la couverture en PDF…', exported: 'Couverture exportée : {{pages}} pages, dos de {{spine}} mm.', front: '1re', back: '4e',
   },
   common: { ok: 'OK', cancel: 'Annuler', yes: 'Oui', no: 'Non', close: 'Fermer', delete: 'Supprimer' },
 };

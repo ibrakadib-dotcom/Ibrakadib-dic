@@ -10,15 +10,24 @@ import { closeProject, currentProject, guardClose, openProjectAt, registerIpc } 
 
 // Images stored in the project file are served as lexmedia://media/<id>.
 protocol.registerSchemesAsPrivileged([
-  { scheme: 'lexmedia', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+  { scheme: 'lexmedia', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
 ]);
 
 function registerMediaProtocol(): void {
   protocol.handle('lexmedia', (req) => {
-    const id = decodeURIComponent(new URL(req.url).pathname.replace(/^\//, ''));
-    const m = currentProject()?.getMedia(id);
+    const url = new URL(req.url);
+    const id = decodeURIComponent(url.pathname.replace(/^\//, ''));
+    const p = currentProject();
+    // Ids are content-addressed per project, so responses never change.
+    const headers = { 'cache-control': 'max-age=31536000, immutable', 'access-control-allow-origin': '*' };
+    if (url.host === 'font') {
+      const f = p?.fontData(id);
+      if (!f) return new Response('not found', { status: 404 });
+      return new Response(Buffer.from(f.data), { headers: { ...headers, 'content-type': f.info.format === 'otf' ? 'font/otf' : 'font/ttf' } });
+    }
+    const m = p?.getMedia(id);
     if (!m) return new Response('not found', { status: 404 });
-    return new Response(Buffer.from(m.data), { headers: { 'content-type': m.mime, 'cache-control': 'max-age=31536000, immutable' } });
+    return new Response(Buffer.from(m.data), { headers: { ...headers, 'content-type': m.mime } });
   });
 }
 
@@ -91,6 +100,9 @@ function buildNativeMenu(): void {
     { label: 'Book', submenu: [
       { label: 'Page Layout…', click: cmd('book.layout') },
       { label: 'Front Matter…', click: cmd('book.frontMatter') },
+      { label: 'Templates…', click: cmd('book.templates') },
+      { label: 'Fonts…', click: cmd('book.fonts') },
+      { label: 'Cover…', click: cmd('book.cover') },
       { type: 'separator' },
       { label: 'Book Preview', click: cmd('book.preview') },
       { label: 'Export…', click: cmd('book.export') },

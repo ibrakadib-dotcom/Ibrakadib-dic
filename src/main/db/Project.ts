@@ -10,12 +10,16 @@ import { MIGRATIONS } from './schema';
 import { BUILTIN_FIELDS, defaultSettings } from './defaults';
 import {
   newId, type EntryDoc, type EntryImage, type MediaInfo, type EntryStatus, type EntrySummary, type Example, type FieldDef,
-  type ProjectSettings, type ProjectStats, type QualityIssue, type RelationType, type SearchQuery, type Sense,
+  type ProjectSettings, type ProjectStats, type QualityIssue, type RelationType, type SearchQuery, type Sense, type UserTemplate,
 } from '@shared/types';
 import { entryChapter, entrySortKey, isRtlLanguage, searchNormalize, type CollationSettings } from '@shared/lang/sortKey';
 import { normalizeRoot } from '@shared/lang/arabic/root';
 import { mergeFrontMatter, mergeLayout, type FrontMatter, type LayoutSettings } from '@shared/layout/settings';
 import { createHash } from 'node:crypto';
+import { inflateSync } from 'node:zlib';
+import { fontKind, readFontInfo, woffToSfnt, missingChars } from '@shared/fonts/sfnt';
+import type { FontFaceInfo } from '@shared/fonts/registry';
+import { mergeCover, type CoverSettings } from '@shared/layout/cover';
 
 type Row = Record<string, SQLInputValue>;
 
@@ -548,6 +552,85 @@ export class Project {
     const r = this.db.prepare('SELECT id, mime, width, height FROM media WHERE id = ?').get(id) as Row | undefined;
     return r ? { id, mime: String(r.mime), width: Number(r.width), height: Number(r.height) } : null;
   }
+
+  // ───────────────────────── fonts ─────────────────────────
+
+  /**
+   * Import a font file (TTF, OTF or WOFF; WOFF is unpacked to TTF/OTF so it
+   * can also be embedded in Word). Identical files are stored once.
+   * Throws FontError for unsupported or broken files.
+   */
+  addFont(file: Uint8Array): FontFaceInfo {
+    const data = fontKind(file) === 'woff' ? woffToSfnt(file, (d) => new Uint8Array(inflateSync(d))) : file;
+    const info = readFontInfo(data);
+    const sha = createHash('sha256').update(data).digest('hex');
+    const existing = this.db.prepare('SELECT id FROM fonts WHERE sha256 = ?').get(sha) as Row | undefined;
+    if (existing) return this.fontInfo(String(existing.id))!;
+    const id = newId();
+    const meta = {
+      subfamily: info.subfamily, embeddable: info.embeddable, copyright: info.copyright,
+      scripts: info.scripts, fsType: info.fsType, glyphCount: info.glyphCount,
+    };
+    this.db.prepare(`INSERT INTO fonts (id, family, style, weight, format, sha256, data, license, info)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, info.family, info.italic ? 'italic' : 'normal', info.weight, info.format, sha, data, info.license, JSON.stringify(meta));
+    return this.fontInfo(id)!;
+  }
+
+  private fontFromRow(r: Row): FontFaceInfo {
+    const meta = JSON.parse(String(r.info ?? '{}')) as Partial<FontFaceInfo>;
+    return {
+      id: String(r.id), family: String(r.family), subfamily: meta.subfamily ?? '', weight: Number(r.weight),
+      style: r.style === 'italic' ? 'italic' : 'normal', format: r.format === 'otf' ? 'otf' : 'ttf',
+      embeddable: meta.embeddable !== false, license: String(r.license ?? ''), copyright: meta.copyright ?? '',
+      scripts: meta.scripts ?? { arabic: false, latin: false }, size: Number(r.size ?? 0),
+    };
+  }
+
+  listFonts(): FontFaceInfo[] {
+    return (this.db.prepare('SELECT id, family, style, weight, format, license, info, length(data) AS size FROM fonts ORDER BY family, weight, style')
+      .all() as Row[]).map((r) => this.fontFromRow(r));
+  }
+
+  fontInfo(id: string): FontFaceInfo | null {
+    const r = this.db.prepare('SELECT id, family, style, weight, format, license, info, length(data) AS size FROM fonts WHERE id = ?').get(id) as Row | undefined;
+    return r ? this.fontFromRow(r) : null;
+  }
+
+  fontData(id: string): { info: FontFaceInfo; data: Uint8Array } | null {
+    const info = this.fontInfo(id);
+    if (!info) return null;
+    const r = this.db.prepare('SELECT data FROM fonts WHERE id = ?').get(id) as Row;
+    return { info, data: r.data as Uint8Array };
+  }
+
+  deleteFont(id: string): void { this.db.prepare('DELETE FROM fonts WHERE id = ?').run(id); }
+
+  /** Characters of `text` that an imported face cannot display. */
+  fontMissing(id: string, text: string): string[] {
+    const f = this.fontData(id);
+    return f ? missingChars(f.data, text) : [];
+  }
+
+  // ───────────────────────── cover & user templates ─────────────────────────
+
+  get cover(): CoverSettings { return mergeCover(this.metaJson<Partial<CoverSettings>>('cover')); }
+
+  saveCover(c: CoverSettings): void { this.setMetaJson('cover', c); }
+
+  listTemplates(kind: 'interior' | 'cover'): UserTemplate[] {
+    return (this.db.prepare('SELECT id, kind, name, data FROM user_templates WHERE kind = ? ORDER BY name').all(kind) as Row[])
+      .map((r) => ({ id: String(r.id), kind, name: String(r.name), data: JSON.parse(String(r.data)) as unknown }));
+  }
+
+  saveTemplate(t: Omit<UserTemplate, 'id'> & { id?: string }): UserTemplate {
+    const id = t.id ?? newId();
+    this.db.prepare('INSERT INTO user_templates (id, kind, name, data) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, data = excluded.data')
+      .run(id, t.kind, t.name, JSON.stringify(t.data));
+    return { ...t, id };
+  }
+
+  deleteTemplate(id: string): void { this.db.prepare('DELETE FROM user_templates WHERE id = ?').run(id); }
 
   // ───────────────────────── quality & stats ─────────────────────────
 

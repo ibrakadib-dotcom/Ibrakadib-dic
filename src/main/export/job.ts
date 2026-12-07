@@ -28,6 +28,8 @@ export function buildJob(project: Project, options: ExportOptions): PrintJob {
     frontMatter: project.frontMatter,
     entries,
     media,
+    fonts: project.listFonts(),
+    cover: options.format === 'cover' ? { ...project.cover, cropMarks: options.cropMarks, bleed: options.bleed } : project.cover,
     options,
   };
 }

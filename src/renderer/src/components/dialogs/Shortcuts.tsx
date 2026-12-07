@@ -12,6 +12,7 @@ export const ACTION_LABEL: Record<ActionId, string> = {
   settings: 'menu.projectSettings', newProject: 'menu.newProject', openProject: 'menu.openProject',
   statusDraft: 'status.draft', statusReview: 'status.review', statusApproved: 'status.approved',
   layout: 'menu.layout', frontMatter: 'menu.frontMatter', bookPreview: 'menu.bookPreview', exportBook: 'menu.export',
+  fonts: 'menu.fonts', templates: 'menu.templates', cover: 'menu.cover',
 };
 
 export function ShortcutsDialog() {

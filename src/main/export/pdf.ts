@@ -22,7 +22,7 @@ export function reportDone(webContentsId: number, result: PrintResult): void {
   pending.get(webContentsId)?.resolve(result);
 }
 
-export async function renderPdf(job: PrintJob, onProgress: (done: number, total: number) => void): Promise<{ pdf: Buffer; pages: number }> {
+export async function renderPdf(job: PrintJob, onProgress: (done: number, total: number) => void): Promise<{ pdf: Buffer; pages: number; cover?: PrintResult['cover'] }> {
   const win = new BrowserWindow({
     show: false,
     width: 1200,
@@ -49,7 +49,7 @@ export async function renderPdf(job: PrintJob, onProgress: (done: number, total:
       generateDocumentOutline: false,
       generateTaggedPDF: true,
     });
-    return { pdf, pages: result.pages };
+    return { pdf, pages: result.pages, cover: result.cover };
   } finally {
     pending.delete(id);
     win.destroy();

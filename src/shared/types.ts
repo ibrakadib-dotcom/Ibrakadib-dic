@@ -2,6 +2,8 @@
 import type { SortMode } from './lang/sortKey';
 import type { HamzaMode, TaMarbutaMode } from './lang/arabic/collate';
 import type { FrontMatter, LayoutSettings } from './layout/settings';
+import type { CoverSettings } from './layout/cover';
+import type { FontFaceInfo } from './fonts/registry';
 
 export type EntryStatus = 'draft' | 'review' | 'approved';
 export const ENTRY_STATUSES: EntryStatus[] = ['draft', 'review', 'approved'];
@@ -146,6 +148,9 @@ export interface ProjectInfo {
   fields: FieldDef[];
   layout: LayoutSettings;
   frontMatter: FrontMatter;
+  cover: CoverSettings;
+  /** Font faces imported into the project. */
+  fonts: FontFaceInfo[];
 }
 
 export function newId(): string {
@@ -186,3 +191,6 @@ export function targetLanguages(settings: ProjectSettings): string[] {
 export function sourceLanguage(settings: ProjectSettings): string {
   return settings.languages.find((l) => l.role === 'source')?.code ?? 'ar';
 }
+
+/** A layout or cover template saved by the user in the project file. */
+export interface UserTemplate { id: string; kind: 'interior' | 'cover'; name: string; data: unknown }

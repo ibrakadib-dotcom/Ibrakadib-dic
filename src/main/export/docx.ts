@@ -15,7 +15,7 @@
  */
 import {
   AlignmentType, Bookmark, BorderStyle, Document, Footer, FootnoteReferenceRun, Header, ImageRun, LeaderType, NoteNumberRestart,
-  NumberFormat, Packer, PageNumber, PageReference, Paragraph, SectionType, SimpleField, Table, TableCell, TableRow,
+  NumberFormat, Packer, PageNumber, ShadingType, PageReference, Paragraph, SectionType, SimpleField, Table, TableCell, TableRow,
   TabStopType, TextRun, VerticalAlignSection, WidthType, type ISectionOptions, type ParagraphChild,
 } from 'docx';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
@@ -27,6 +27,39 @@ import { buildReverseIndex } from '@shared/layout/reverseIndex';
 import { isRtlLanguage } from '@shared/lang/sortKey';
 import { formatNumber, type NumeralStyle } from '@shared/lang/numerals';
 import { CONTENT_STRINGS, fill, metaLangFor } from '@shared/i18n/content';
+import type { TextStyle, TextStyleKey } from '@shared/layout/settings';
+import type { FontFaceInfo } from '@shared/fonts/registry';
+
+/** Run classes affected by each text style. */
+const STYLE_RUNS: Partial<Record<TextStyleKey, Run['cls'][]>> = {
+  headword: ['hw'], grammar: ['gram', 'label'], root: ['root'], senseNo: ['sn'], definition: ['def'], translation: ['tr'],
+  example: ['exs'], exampleTranslation: ['ext'], relation: ['relw'],
+};
+
+const hex = (c?: string) => (c ? c.replace('#', '').toUpperCase() : undefined);
+
+/**
+ * Faces to embed in the .docx for the families the book uses: regular,
+ * bold, italic and bold italic of each imported family whose licence
+ * allows embedding (bundled families are not embedded: they are free to install).
+ */
+export function fontsToEmbed(families: string[], faces: FontFaceInfo[], load: (id: string) => Uint8Array | null) {
+  const out: { name: string; data: Buffer; bold?: Buffer; italic?: Buffer; boldItalic?: Buffer }[] = [];
+  for (const family of new Set(families.filter(Boolean))) {
+    const fam = faces.filter((f) => f.family.toLowerCase() === family.toLowerCase() && f.embeddable);
+    if (!fam.length) continue;
+    const pick = (bold: boolean, italic: boolean) => {
+      const c = fam.filter((f) => (f.style === 'italic') === italic && (f.weight >= 600) === bold);
+      c.sort((a, b) => Math.abs(a.weight - (bold ? 700 : 400)) - Math.abs(b.weight - (bold ? 700 : 400)));
+      const d = c[0] ? load(c[0].id) : null;
+      return d ? Buffer.from(d) : undefined;
+    };
+    const regular = pick(false, false) ?? pick(true, false) ?? pick(false, true);
+    if (!regular) continue;
+    out.push({ name: fam[0].family, data: regular, bold: pick(true, false), italic: pick(false, true), boldItalic: pick(true, true) });
+  }
+  return out;
+}
 
 const MM = 56.6929; // twips per mm
 const tw = (mm: number) => Math.round(mm * MM);
@@ -45,7 +78,11 @@ const bm = (id: string) => `e_${id.replace(/[^A-Za-z0-9]/g, '').slice(0, 36)}`;
 
 export interface DocxMedia { info: MediaInfo; data: Uint8Array }
 
-export async function buildDocx(job: PrintJob, loadMedia: (id: string) => DocxMedia | null): Promise<Uint8Array> {
+export async function buildDocx(
+  job: PrintJob,
+  loadMedia: (id: string) => DocxMedia | null,
+  loadFont: (id: string) => Uint8Array | null = () => null,
+): Promise<Uint8Array> {
   const { settings, layout: L, frontMatter: fm, options } = job;
   const src = sourceLanguage(settings);
   const targets = targetLanguages(settings);
@@ -66,8 +103,31 @@ export async function buildDocx(job: PrintJob, loadMedia: (id: string) => DocxMe
     return new TextRun({ text: t, rightToLeft: r, font, size, sizeComplexScript: size, ...extra });
   };
 
+  /** Run properties of a text style override (relative to `base` half-points). */
+  const styleProps = (s: TextStyle | undefined, base = size): Record<string, unknown> => {
+    if (!s) return {};
+    const p: Record<string, unknown> = {};
+    if (s.font) p.font = { ascii: s.font, hAnsi: s.font, cs: s.font, eastAsia: s.font };
+    if (s.scale && s.scale !== 1) { p.size = Math.round(base * s.scale); p.sizeComplexScript = p.size; }
+    if (s.bold !== undefined) { p.bold = s.bold; p.boldComplexScript = s.bold; }
+    if (s.italic !== undefined) { p.italics = s.italic; p.italicsComplexScript = s.italic; }
+    if (s.color) p.color = hex(s.color);
+    return p;
+  };
+  const runStyle = new Map<string, TextStyle>();
+  for (const [k, classes] of Object.entries(STYLE_RUNS) as [TextStyleKey, Run['cls'][]][]) {
+    const st = L.styles[k];
+    if (st) for (const c of classes) runStyle.set(c, st);
+  }
+  const accent = hex(L.accent) ?? '222222';
+
   function runToChildren(r: Run, e: EntryDoc): ParagraphChild[] {
     const latin = !r.lang || !isRtlLanguage(r.lang);
+    const st = runStyle.get(r.cls);
+    if (st && r.cls !== 'hw') {
+      const base = r.cls === 'gram' || r.cls === 'label' ? (latin ? { italics: true } : { color: '444444' }) : r.cls === 'sn' || r.cls === 'relw' ? { bold: true, boldComplexScript: true } : r.cls === 'ext' ? { italics: true } : {};
+      return [textRun(r.t, r.lang, { ...base, ...styleProps(st) })];
+    }
     switch (r.cls) {
       case 'hw':
         return [new Bookmark({ id: bm(e.id), children: [new TextRun({ text: r.t, style: 'Headword', rightToLeft: rtl })] })];
@@ -136,7 +196,7 @@ export async function buildDocx(job: PrintJob, loadMedia: (id: string) => DocxMe
     children: [new Paragraph({
       bidirectional: rtl,
       tabStops: [{ type: TabStopType.CENTER, position: Math.round(textWidth / 2) }, { type: TabStopType.END, position: textWidth }],
-      border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: '222222', space: 2 } },
+      ...(L.headRule ? { border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: accent, space: 2 } } } : {}),
       children: [
         new SimpleField(`STYLEREF "${style}"`, ''),
         new TextRun({ text: '\t\t' }),
@@ -245,10 +305,21 @@ export async function buildDocx(job: PrintJob, loadMedia: (id: string) => DocxMe
     };
     return props;
   };
+  function chapterDecor(): Record<string, unknown> {
+    const line = (style: (typeof BorderStyle)[keyof typeof BorderStyle], sz: number) => ({ style, size: sz, color: accent, space: 2 });
+    switch (L.chapterStyle) {
+      case 'plain': case 'ornament': return {};
+      case 'boxed': { const b = line(BorderStyle.SINGLE, 8); return { border: { top: b, bottom: b, left: b, right: b }, indent: { start: tw(25), end: tw(25) } }; }
+      case 'inverse': return { shading: { type: ShadingType.CLEAR, fill: accent, color: 'auto' } };
+      case 'double': { const b = line(BorderStyle.DOUBLE, 12); return { border: { top: b, bottom: b } }; }
+      default: return { border: { bottom: line(BorderStyle.SINGLE, 8) } };
+    }
+  }
+  const chapterLabel = (c: string) => (L.chapterStyle === 'ornament' ? `۞ ${c} ۞` : c);
   const headingFor = (c: string, i: number) => new Paragraph({
     style: 'Chapter',
     bidirectional: rtl,
-    children: [new Bookmark({ id: `ch_${i}`, children: [textRun(c, src)] })],
+    children: [new Bookmark({ id: `ch_${i}`, children: [textRun(chapterLabel(c), src)] })],
   });
 
   const byChapter = chapters.map((c) => ({ c, entries: [] as EntryDoc[] }));
@@ -309,6 +380,7 @@ export async function buildDocx(job: PrintJob, loadMedia: (id: string) => DocxMe
   }
 
   const doc = new Document({
+    fonts: fontsToEmbed([L.fonts.arabic, L.fonts.latin, ...Object.values(L.styles).map((s) => s?.font ?? '')], job.fonts, loadFont),
     creator: fm.authors || settings.author || 'Lexicon Studio',
     title,
     description: 'Lexicon Studio',
@@ -328,9 +400,8 @@ export async function buildDocx(job: PrintJob, loadMedia: (id: string) => DocxMe
         },
         {
           id: 'Chapter', name: 'Chapter', basedOn: 'Normal', next: 'Entry',
-          run: { font, bold: true, boldComplexScript: true, size: size * 3, sizeComplexScript: size * 3 },
-          paragraph: { alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 120, after: 200 },
-            border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: '222222', space: 2 } } },
+          run: { font, bold: true, boldComplexScript: true, size: size * 3, sizeComplexScript: size * 3, ...(L.chapterStyle === 'inverse' ? { color: 'FFFFFF' } : {}), ...styleProps(L.styles.chapter, size * 3) },
+          paragraph: { alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 120, after: 200 }, ...chapterDecor() },
         },
         {
           id: 'Heading', name: 'Lexicon Heading', basedOn: 'Normal',
@@ -349,8 +420,8 @@ export async function buildDocx(job: PrintJob, loadMedia: (id: string) => DocxMe
         { id: 'Caption', name: 'Lexicon Caption', basedOn: 'Normal', paragraph: { alignment: AlignmentType.CENTER, spacing: { after: 120 } } },
       ],
       characterStyles: [
-        { id: 'Headword', name: 'Headword', run: { font, bold: true, boldComplexScript: true, size: Math.round(size * L.headwordScale), sizeComplexScript: Math.round(size * L.headwordScale) } },
-        { id: 'IndexWord', name: 'IndexWord', run: { font, bold: true, boldComplexScript: true } },
+        { id: 'Headword', name: 'Headword', run: { font, bold: true, boldComplexScript: true, size: Math.round(size * L.headwordScale), sizeComplexScript: Math.round(size * L.headwordScale), ...styleProps(L.styles.headword) } },
+        { id: 'IndexWord', name: 'IndexWord', run: { font, bold: true, boldComplexScript: true, ...styleProps(L.styles.indexWord) } },
       ],
     },
     sections: sections.length ? sections : [{ children: [new Paragraph({})] }],

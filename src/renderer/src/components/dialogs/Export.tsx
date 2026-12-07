@@ -31,7 +31,7 @@ export function ExportDialog() {
     try {
       await useApp.getState().flush();
       const r = await api('export:run', o);
-      if (r) setDone(r);
+      if (r) { setDone(r); if (r.format === 'pdf' && o.includeFrontMatter && o.includeIndexes && !o.chapters.length && !o.approvedOnly) useApp.setState({ bookPages: r.pages }); }
     } catch (err) {
       setError(String((err as Error).message ?? err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
     } finally {
@@ -60,7 +60,7 @@ export function ExportDialog() {
       </>}>
       <div className="form">
         <div className="seg big" role="radiogroup">
-          {(['pdf', 'docx'] as ExportFormat[]).map((f) => (
+          {(['pdf', 'docx', 'cover'] as ExportFormat[]).map((f) => (
             <button key={f} type="button" role="radio" aria-checked={o.format === f} className={o.format === f ? 'on' : ''} onClick={() => set('format', f)}>
               {t(`export.${f}`)}
             </button>
@@ -68,6 +68,7 @@ export function ExportDialog() {
         </div>
         <p className="hint">{t(`export.${o.format}Hint`)}</p>
 
+        {o.format !== 'cover' && (<>
         <fieldset>
           <legend>{t('export.content')}</legend>
           <label className="check"><input type="checkbox" checked={o.includeFrontMatter} onChange={(e) => set('includeFrontMatter', e.target.checked)} /> {t('book.frontMatter')}</label>
@@ -87,7 +88,8 @@ export function ExportDialog() {
           </div>
         </fieldset>
 
-        {o.format === 'pdf' && (
+        </>)}
+        {o.format !== 'docx' && (
           <fieldset>
             <legend>{t('layout.pdf')}</legend>
             <label className="check"><input type="checkbox" checked={o.cropMarks} onChange={(e) => set('cropMarks', e.target.checked)} /> {t('layout.cropMarks')}</label>

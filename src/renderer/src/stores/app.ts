@@ -11,12 +11,13 @@ import {
   emptyEntry, emptySense, targetLanguages, type EntryDoc, type EntrySummary, type ProjectInfo, type SearchQuery,
 } from '@shared/types';
 import { api } from '../lib/api';
+import { registerProjectFonts } from '../fonts';
 
 /** One undoable change: the entry before and after (null = did not exist / deleted). */
 export interface Command { entryId: string; before: EntryDoc | null; after: EntryDoc | null }
 
 export type Dialog = null | 'newProject' | 'settings' | 'quality' | 'stats' | 'shortcuts' | 'about'
-  | 'layout' | 'frontMatter' | 'export' | 'book';
+  | 'layout' | 'frontMatter' | 'export' | 'book' | 'fonts' | 'templates' | 'cover';
 
 const AUTOSAVE_MS = 600;
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -44,6 +45,8 @@ export interface AppState {
   dialog: Dialog;
   showKeyboard: boolean;
   showPreview: boolean;
+  /** Page count of the last full pagination (book preview / PDF export), for the cover spine. */
+  bookPages: number | null;
   dark: boolean;
   /** Bumped to ask the editor to focus the headword field. */
   focusHeadwordTick: number;
@@ -118,6 +121,7 @@ export const useApp = create<AppState>((set, get) => {
     undoStack: [],
     redoStack: [],
     dialog: null,
+    bookPages: null,
     showKeyboard: pref('ui.keyboard', false),
     showPreview: pref('ui.preview', true),
     dark: pref('ui.dark', window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false),
@@ -125,8 +129,9 @@ export const useApp = create<AppState>((set, get) => {
 
     async setProject(info) {
       await get().flush();
+      await registerProjectFonts(info?.fonts ?? []);
       set({
-        info, entries: [], visibleIds: null, selectedId: null, doc: null, baseline: null, dirty: false,
+        info, entries: [], bookPages: null, visibleIds: null, selectedId: null, doc: null, baseline: null, dirty: false,
         undoStack: [], redoStack: [], saveState: 'idle', savedAt: null,
         query: { text: '', scope: 'all', status: 'all' },
       });
@@ -138,6 +143,7 @@ export const useApp = create<AppState>((set, get) => {
     },
 
     async setInfo(info) {
+      await registerProjectFonts(info.fonts);
       set({ info });
       await get().reloadList();
     },

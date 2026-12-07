@@ -3,12 +3,42 @@
  * Used identically by the in-app page preview and by the PDF print window.
  * Lengths are in mm and sizes in pt, so the result is resolution-independent.
  */
-import type { LayoutSettings } from './settings';
+import type { ChapterStyle, LayoutSettings, TextStyle, TextStyleKey } from './settings';
+
+/** CSS selectors of each styleable element (inside .lx-book). */
+export const STYLE_SELECTORS: Record<TextStyleKey, string[]> = {
+  headword: ['.lx-hw'], grammar: ['.lx-gram', '.lx-label'], root: ['.lx-root'], senseNo: ['.lx-sn'],
+  definition: ['.lx-def'], translation: ['.lx-tr'], example: ['.lx-exs'], exampleTranslation: ['.lx-ext'],
+  relation: ['.lx-relw'], footnote: ['.lx-fn'], chapter: ['.lx-chapter', '.lx-ixchapter'], runningHead: ['.lx-rh'],
+  folio: ['.lx-folio'], indexWord: ['.lx-ixw'],
+};
+
+/** CSS declarations of a text style override. */
+export function styleDecls(s: TextStyle): string {
+  const d: string[] = [];
+  if (s.font) d.push(`font-family: '${s.font.replace(/'/g, "\\'")}', 'Amiri', 'Noto Serif', serif`);
+  if (s.scale && s.scale !== 1) d.push(`font-size: ${s.scale}em`);
+  if (s.bold !== undefined) d.push(`font-weight: ${s.bold ? 700 : 400}`);
+  if (s.italic !== undefined) d.push(`font-style: ${s.italic ? 'italic' : 'normal'}`);
+  if (s.color) d.push(`color: ${s.color}`);
+  return d.join('; ');
+}
+
+function chapterCss(style: ChapterStyle, accent: string): string {
+  switch (style) {
+    case 'plain': return '.lx-chapter { border-bottom: 0; }';
+    case 'boxed': return `.lx-chapter { border: 0.8pt solid ${accent}; padding: 1.5mm 0; margin-inline: 20%; }`;
+    case 'inverse': return `.lx-chapter { border: 0; background: ${accent}; color: #fff; padding: 1.5mm 0; }`;
+    case 'ornament': return `.lx-chapter { border-bottom: 0; } .lx-chapter::before, .lx-chapter::after { content: '۞'; color: ${accent}; font-size: .55em; vertical-align: middle; margin: 0 4mm; }`;
+    case 'double': return `.lx-chapter { border-top: 2.2pt double ${accent}; border-bottom: 2.2pt double ${accent}; padding: 1.5mm 0; }`;
+    default: return `.lx-chapter { border-bottom-color: ${accent}; }`;
+  }
+}
 
 /** Font families bundled with the app (more come with font import in phase 3). */
 export const PRINT_FONTS = {
-  arabic: ['Amiri', 'Noto Naskh Arabic', 'Noto Sans Arabic'],
-  latin: ['Noto Serif', 'Amiri'],
+  arabic: ['Amiri', 'Scheherazade New', 'Noto Naskh Arabic', 'Noto Sans Arabic'],
+  latin: ['Noto Serif', 'Amiri', 'Scheherazade New'],
 };
 
 export function printCss(l: LayoutSettings): string {
@@ -86,5 +116,15 @@ export function printCss(l: LayoutSettings): string {
 .lx-copyright table { border-collapse: collapse; margin: 2mm 0; }
 .lx-copyright th { text-align: start; padding-inline-end: 4mm; font-weight: 700; }
 .lx-cr-title { font-weight: 700; }
+
+/* template: accent, chapter style, running-head rule */
+.lx-thumb { background: ${l.accent}; }
+.lx-rh { border-bottom-color: ${l.headRule ? l.accent : 'transparent'}; }
+${chapterCss(l.chapterStyle, l.accent)}
+/* text style overrides (after the defaults, with higher specificity than the per-language font rules) */
+${(Object.keys(l.styles) as TextStyleKey[]).map((k) => {
+    const decls = styleDecls(l.styles[k] ?? {});
+    return decls ? `${STYLE_SELECTORS[k].map((sel) => `.lx-book ${sel}`).join(', ')} { ${decls} }` : '';
+  }).join('\n')}
 `;
 }

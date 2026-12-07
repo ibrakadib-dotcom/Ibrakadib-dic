@@ -69,6 +69,9 @@ export function MenuBar({ runAction }: { runAction: (a: ActionId) => void }) {
     { label: t('menu.book'), items: [
       { label: t('menu.layout'), action: 'layout', disabled: !hasProject },
       { label: t('menu.frontMatter'), action: 'frontMatter', disabled: !hasProject },
+      { label: t('menu.templates'), action: 'templates', disabled: !hasProject },
+      { label: t('menu.fonts'), action: 'fonts', disabled: !hasProject },
+      { label: t('menu.cover'), action: 'cover', disabled: !hasProject },
       { sep: true, label: '' },
       { label: t('menu.bookPreview'), action: 'bookPreview', disabled: !hasProject },
       { label: t('menu.export'), action: 'exportBook', disabled: !hasProject },

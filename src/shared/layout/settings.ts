@@ -4,7 +4,7 @@
  */
 import type { NumeralStyle } from '../lang/numerals';
 
-export type PagePreset = 'A4' | 'A5' | 'B5' | 'Letter' | 'Royal' | 'custom';
+export type PagePreset = 'A4' | 'A5' | 'B5' | 'Letter' | 'Royal' | 'A6' | 'Crown' | 'custom';
 
 export const PAGE_PRESETS: Record<Exclude<PagePreset, 'custom'>, { width: number; height: number }> = {
   A4: { width: 210, height: 297 },
@@ -12,12 +12,37 @@ export const PAGE_PRESETS: Record<Exclude<PagePreset, 'custom'>, { width: number
   B5: { width: 176, height: 250 },
   Letter: { width: 215.9, height: 279.4 },
   Royal: { width: 156, height: 234 },
+  A6: { width: 105, height: 148 },
+  Crown: { width: 189, height: 246 },
 };
 
 export type ChapterMode = 'newPage' | 'inline';
 export type FolioPosition = 'bottom' | 'top';
 export type FootnoteNumbering = 'page' | 'global';
 export type ImageAlign = 'start' | 'center' | 'end';
+/** How chapter (letter) headings are decorated. */
+export type ChapterStyle = 'rule' | 'plain' | 'boxed' | 'inverse' | 'ornament' | 'double';
+export const CHAPTER_STYLES: ChapterStyle[] = ['rule', 'plain', 'boxed', 'inverse', 'ornament', 'double'];
+
+/** Elements of the printed page whose typography can be overridden. */
+export type TextStyleKey =
+  | 'headword' | 'grammar' | 'root' | 'senseNo' | 'definition' | 'translation' | 'example'
+  | 'exampleTranslation' | 'relation' | 'footnote' | 'chapter' | 'runningHead' | 'folio' | 'indexWord';
+export const TEXT_STYLE_KEYS: TextStyleKey[] = [
+  'headword', 'grammar', 'root', 'senseNo', 'definition', 'translation', 'example',
+  'exampleTranslation', 'relation', 'footnote', 'chapter', 'runningHead', 'folio', 'indexWord',
+];
+
+/** Overrides of one element; unset properties keep the default look. */
+export interface TextStyle {
+  font?: string;
+  /** Size relative to the surrounding text (1 = same). */
+  scale?: number;
+  bold?: boolean;
+  italic?: boolean;
+  /** #rrggbb */
+  color?: string;
+}
 
 export interface LayoutSettings {
   page: { preset: PagePreset; width: number; height: number };
@@ -44,6 +69,12 @@ export interface LayoutSettings {
   /** Start the dictionary body on a right-hand (recto) page. */
   bodyOnRecto: boolean;
   pdf: { bleed: number; cropMarks: boolean };
+  /** Accent colour: thumb tabs, decorated chapter headings, rules. */
+  accent: string;
+  chapterStyle: ChapterStyle;
+  /** Rule under the running head. */
+  headRule: boolean;
+  styles: Partial<Record<TextStyleKey, TextStyle>>;
 }
 
 export interface FrontMatter {
@@ -92,6 +123,10 @@ export function defaultLayout(sourceLang = 'ar'): LayoutSettings {
     footnotes: 'page',
     bodyOnRecto: true,
     pdf: { bleed: 3, cropMarks: false },
+    accent: '#222222',
+    chapterStyle: 'rule',
+    headRule: true,
+    styles: {},
   };
 }
 
@@ -130,6 +165,7 @@ export function mergeLayout(stored: Partial<LayoutSettings> | null | undefined, 
     fonts: { ...d.fonts, ...stored.fonts },
     numbering: { ...d.numbering, ...stored.numbering },
     pdf: { ...d.pdf, ...stored.pdf },
+    styles: { ...(stored.styles ?? {}) },
   };
 }
 
