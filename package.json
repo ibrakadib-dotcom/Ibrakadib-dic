@@ -18,6 +18,10 @@
     "test:e2e": "npm run build && node tests/e2e/smoke.mjs"
   },
   "devDependencies": {
+    "@fontsource/amiri": "^5.3.1",
+    "@fontsource/noto-naskh-arabic": "^5.3.1",
+    "@fontsource/noto-sans-arabic": "^5.3.1",
+    "@fontsource/noto-serif": "^5.3.1",
     "@tanstack/react-virtual": "^3.13.0",
     "@types/node": "^24.9.0",
     "@types/react": "^19.1.0",
@@ -28,6 +32,7 @@
     "electron-builder": "^26.0.12",
     "electron-vite": "^6.0.0",
     "i18next": "^25.0.0",
+    "playwright": "^1.63.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-i18next": "^16.0.0",

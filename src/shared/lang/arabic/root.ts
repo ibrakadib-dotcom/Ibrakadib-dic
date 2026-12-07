@@ -23,9 +23,9 @@ export function normalizeRoot(root: string): string {
   return out;
 }
 
-/** Display form of a root: letters separated by spaces («ك ت ب»). */
+/** Display form of a root: letters as typed, separated by spaces («كتب» → «ك ت ب», «أمر» → «أ م ر»). */
 export function formatRoot(root: string): string {
-  return [...normalizeRoot(root)].join(' ');
+  return [...stripDiacritics(root).replace(/[\s\-–—.,_/·]/g, '')].join(' ');
 }
 
 /** True when the root is 2–6 Arabic letters. */

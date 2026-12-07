@@ -1,0 +1,479 @@
+/**
+ * A dictionary project backed by one SQLite file (.lexproj).
+ *
+ * Every write goes straight to disk (WAL journal), so there is no "unsaved"
+ * state to lose. All methods are synchronous; they run in the main process.
+ */
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { existsSync } from 'node:fs';
+import { MIGRATIONS } from './schema';
+import { BUILTIN_FIELDS, defaultSettings } from './defaults';
+import {
+  newId, type EntryDoc, type EntryStatus, type EntrySummary, type Example, type FieldDef,
+  type ProjectSettings, type ProjectStats, type QualityIssue, type RelationType, type SearchQuery, type Sense,
+} from '@shared/types';
+import { entryChapter, entrySortKey, isRtlLanguage, searchNormalize, type CollationSettings } from '@shared/lang/sortKey';
+import { normalizeRoot } from '@shared/lang/arabic/root';
+
+type Row = Record<string, SQLInputValue>;
+
+const now = () => new Date().toISOString();
+
+export class Project {
+  readonly db: DatabaseSync;
+  private settingsCache: ProjectSettings;
+
+  private constructor(readonly path: string, db: DatabaseSync) {
+    this.db = db;
+    this.settingsCache = this.readSettings();
+  }
+
+  // ───────────────────────── lifecycle ─────────────────────────
+
+  /** Create a new project file. Fails if the file already exists. */
+  static create(path: string, settings: Partial<ProjectSettings> = {}): Project {
+    if (existsSync(path)) throw new Error(`File already exists: ${path}`);
+    const db = Project.connect(path);
+    Project.migrate(db);
+    const s = defaultSettings(settings);
+    db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').run('settings', JSON.stringify(s));
+    db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').run('created_at', now());
+    BUILTIN_FIELDS.forEach((f, i) => {
+      db.prepare(`INSERT INTO field_defs (id, key, label_ar, label_fr, label_en, type, options, level, is_builtin, visible, position)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
+        .run(newId(), f.key, f.labels.ar, f.labels.fr, f.labels.en, f.type, JSON.stringify(f.options), f.level, f.visible === false ? 0 : 1, i);
+    });
+    const p = new Project(path, db);
+    p.syncLanguages();
+    return p;
+  }
+
+  /** Open an existing project, upgrading its schema if needed. */
+  static open(path: string): Project {
+    if (!existsSync(path)) throw new Error(`File not found: ${path}`);
+    const db = Project.connect(path);
+    const ok = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='meta'").get();
+    if (!ok) { db.close(); throw new Error('Not a Lexicon Studio project'); }
+    Project.migrate(db);
+    return new Project(path, db);
+  }
+
+  private static connect(path: string): DatabaseSync {
+    const db = new DatabaseSync(path);
+    db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL;');
+    return db;
+  }
+
+  private static migrate(db: DatabaseSync): void {
+    const current = Number((db.prepare('PRAGMA user_version').get() as Row).user_version);
+    if (current > MIGRATIONS.length) {
+      throw new Error('This project was created by a newer version of Lexicon Studio');
+    }
+    for (let v = current; v < MIGRATIONS.length; v++) {
+      db.exec('BEGIN');
+      try {
+        db.exec(MIGRATIONS[v]);
+        db.exec(`PRAGMA user_version = ${v + 1}`);
+        db.exec('COMMIT');
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    }
+  }
+
+  close(): void {
+    try { this.db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch { /* ignore */ }
+    this.db.close();
+  }
+
+  /** Run `fn` inside a transaction. Nested calls join the outer transaction. */
+  private depth = 0;
+  tx<T>(fn: () => T): T {
+    if (this.depth > 0) return fn();
+    this.depth++;
+    this.db.exec('BEGIN');
+    try {
+      const r = fn();
+      this.db.exec('COMMIT');
+      return r;
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    } finally {
+      this.depth--;
+    }
+  }
+
+  // ───────────────────────── settings & fields ─────────────────────────
+
+  private readSettings(): ProjectSettings {
+    const row = this.db.prepare("SELECT value FROM meta WHERE key = 'settings'").get() as Row | undefined;
+    return defaultSettings(row ? JSON.parse(String(row.value)) : {});
+  }
+
+  get settings(): ProjectSettings {
+    return this.settingsCache;
+  }
+
+  get collation(): CollationSettings {
+    const s = this.settingsCache;
+    return {
+      lang: s.languages.find((l) => l.role === 'source')?.code ?? 'ar',
+      sortMode: s.sortMode,
+      ignoreArticle: s.ignoreArticle,
+      hamzaMode: s.hamzaMode,
+      taMarbuta: s.taMarbuta,
+      backwardAccents: s.backwardAccents,
+    };
+  }
+
+  /** Save settings; re-sorts every entry when a collation option changed. */
+  updateSettings(next: ProjectSettings): void {
+    const before = JSON.stringify(this.collation);
+    this.tx(() => {
+      this.db.prepare("INSERT INTO meta (key, value) VALUES ('settings', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        .run(JSON.stringify(next));
+      this.settingsCache = next;
+      this.syncLanguages();
+      if (JSON.stringify(this.collation) !== before) this.resort();
+    });
+  }
+
+  private syncLanguages(): void {
+    this.db.exec('DELETE FROM languages');
+    const ins = this.db.prepare('INSERT INTO languages (code, role, position, direction) VALUES (?, ?, ?, ?)');
+    for (const l of this.settingsCache.languages) ins.run(l.code, l.role, l.position, isRtlLanguage(l.code) ? 'rtl' : 'ltr');
+  }
+
+  /** Recompute sort keys and chapters of all entries (after a collation change). */
+  resort(): void {
+    const c = this.collation;
+    const rows = this.db.prepare('SELECT id, headword, sort_as, root FROM entries').all() as Row[];
+    const upd = this.db.prepare('UPDATE entries SET sort_key = ?, chapter = ? WHERE id = ?');
+    this.tx(() => {
+      for (const r of rows) {
+        const input = { headword: String(r.headword), sortAs: String(r.sort_as), root: String(r.root) };
+        upd.run(entrySortKey(input, c), entryChapter(input, c), String(r.id));
+      }
+    });
+  }
+
+  listFields(): FieldDef[] {
+    return (this.db.prepare('SELECT * FROM field_defs ORDER BY position').all() as Row[]).map((r) => ({
+      id: String(r.id),
+      key: String(r.key),
+      labels: { ar: String(r.label_ar), fr: String(r.label_fr), en: String(r.label_en) },
+      type: r.type as FieldDef['type'],
+      options: JSON.parse(String(r.options)),
+      level: r.level as FieldDef['level'],
+      builtin: Boolean(r.is_builtin),
+      visible: Boolean(r.visible),
+      position: Number(r.position),
+    }));
+  }
+
+  /** Insert or update field definitions. Builtin fields keep their key and type. */
+  saveFields(fields: FieldDef[]): void {
+    this.tx(() => {
+      const existing = new Map(this.listFields().map((f) => [f.id, f]));
+      const keep = new Set(fields.map((f) => f.id));
+      for (const f of existing.values()) {
+        if (!keep.has(f.id) && !f.builtin) {
+          this.db.prepare('DELETE FROM field_values WHERE field_key = ?').run(f.key);
+          this.db.prepare('DELETE FROM field_defs WHERE id = ?').run(f.id);
+        }
+      }
+      fields.forEach((f, i) => {
+        const old = existing.get(f.id);
+        if (old) {
+          this.db.prepare(`UPDATE field_defs SET label_ar = ?, label_fr = ?, label_en = ?, options = ?, visible = ?, position = ?,
+                           type = ?, level = ? WHERE id = ?`)
+            .run(f.labels.ar, f.labels.fr, f.labels.en, JSON.stringify(f.options), f.visible ? 1 : 0, i,
+              old.builtin ? old.type : f.type, old.builtin ? old.level : f.level, f.id);
+        } else {
+          const key = f.key.startsWith('custom_') ? f.key : `custom_${f.key || newId().slice(0, 8)}`;
+          this.db.prepare(`INSERT INTO field_defs (id, key, label_ar, label_fr, label_en, type, options, level, is_builtin, visible, position)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`)
+            .run(f.id, key, f.labels.ar, f.labels.fr, f.labels.en, f.type, JSON.stringify(f.options), f.level, f.visible ? 1 : 0, i);
+        }
+      });
+    });
+  }
+
+  // ───────────────────────── entries: read ─────────────────────────
+
+  /** All live entries in dictionary order, as light list rows. */
+  listEntries(): EntrySummary[] {
+    const rows = this.db.prepare(`
+      SELECT e.id, e.headword, e.homonym_no, e.chapter, e.status, e.ai_flag, e.root,
+        (SELECT t.text FROM senses s JOIN translations t ON t.sense_id = s.id
+          WHERE s.entry_id = e.id AND t.text <> '' ORDER BY s.position, t.position LIMIT 1) AS gloss
+      FROM entries e
+      WHERE e.deleted_at IS NULL
+      ORDER BY e.sort_key, COALESCE(e.homonym_no, 0)`).all() as Row[];
+    return rows.map((r) => ({
+      id: String(r.id),
+      headword: String(r.headword),
+      homonymNo: r.homonym_no == null ? null : Number(r.homonym_no),
+      chapter: String(r.chapter),
+      status: r.status as EntryStatus,
+      aiFlag: Boolean(r.ai_flag),
+      root: String(r.root),
+      gloss: r.gloss == null ? '' : String(r.gloss),
+    }));
+  }
+
+  getEntry(id: string, includeDeleted = false): EntryDoc | null {
+    const e = this.db.prepare(`SELECT * FROM entries WHERE id = ? ${includeDeleted ? '' : 'AND deleted_at IS NULL'}`).get(id) as Row | undefined;
+    if (!e) return null;
+
+    const fieldRows = this.db.prepare('SELECT owner_id, field_key, value FROM field_values WHERE entry_id = ?').all(id) as Row[];
+    const fieldsOf = (owner: string) =>
+      Object.fromEntries(fieldRows.filter((f) => f.owner_id === owner).map((f) => [String(f.field_key), String(f.value)]));
+
+    const senses: Sense[] = (this.db.prepare('SELECT * FROM senses WHERE entry_id = ? ORDER BY position').all(id) as Row[]).map((s) => {
+      const sid = String(s.id);
+      const translations = (this.db.prepare('SELECT id, lang, text FROM translations WHERE sense_id = ? ORDER BY position').all(sid) as Row[])
+        .map((t) => ({ id: String(t.id), lang: String(t.lang), text: String(t.text) }));
+      const examples: Example[] = (this.db.prepare('SELECT id FROM examples WHERE sense_id = ? ORDER BY position').all(sid) as Row[]).map((x) => {
+        const texts = this.db.prepare('SELECT lang, text FROM example_texts WHERE example_id = ?').all(String(x.id)) as Row[];
+        return { id: String(x.id), texts: Object.fromEntries(texts.map((t) => [String(t.lang), String(t.text)])) };
+      });
+      return { id: sid, definition: String(s.definition), translations, examples, fields: fieldsOf(sid) };
+    });
+
+    const relations = (this.db.prepare(`
+      SELECT r.id, r.type, r.to_entry, COALESCE(t.headword, r.to_text) AS to_text
+      FROM relations r LEFT JOIN entries t ON t.id = r.to_entry
+      WHERE r.from_entry = ? ORDER BY r.position`).all(id) as Row[])
+      .map((r) => ({ id: String(r.id), type: r.type as RelationType, toEntryId: r.to_entry == null ? null : String(r.to_entry), toText: String(r.to_text) }));
+
+    const footnotes = (this.db.prepare('SELECT id, text FROM footnotes WHERE entry_id = ? ORDER BY position').all(id) as Row[])
+      .map((f) => ({ id: String(f.id), text: String(f.text) }));
+
+    return {
+      id,
+      headword: String(e.headword),
+      sortAs: String(e.sort_as),
+      root: String(e.root),
+      homonymNo: e.homonym_no == null ? null : Number(e.homonym_no),
+      status: e.status as EntryStatus,
+      aiFlag: Boolean(e.ai_flag),
+      fields: fieldsOf(id),
+      senses,
+      relations,
+      footnotes,
+      createdAt: String(e.created_at),
+      updatedAt: String(e.updated_at),
+    };
+  }
+
+  getEntries(ids: string[]): EntryDoc[] {
+    return ids.map((id) => this.getEntry(id)).filter((e): e is EntryDoc => e !== null);
+  }
+
+  // ───────────────────────── entries: write ─────────────────────────
+
+  /**
+   * Insert or replace an entry and all its children in one transaction.
+   * Restores a soft-deleted entry with the same id. Returns the stored entry.
+   */
+  saveEntry(doc: EntryDoc, author?: string): EntryDoc {
+    return this.tx(() => {
+      const before = this.getEntry(doc.id, true);
+      const existed = this.db.prepare('SELECT deleted_at FROM entries WHERE id = ?').get(doc.id) as Row | undefined;
+      const ts = now();
+      const c = this.collation;
+      const sortInput = { headword: doc.headword, sortAs: doc.sortAs, root: doc.root };
+      const values = {
+        headword: doc.headword.trim(),
+        plain: searchNormalize(doc.headword),
+        sortKey: entrySortKey(sortInput, c),
+        chapter: entryChapter(sortInput, c),
+        rootPlain: normalizeRoot(doc.root),
+      };
+
+      if (existed) {
+        this.db.prepare(`UPDATE entries SET headword = ?, headword_plain = ?, sort_as = ?, sort_key = ?, chapter = ?, root = ?, root_plain = ?,
+                         homonym_no = ?, status = ?, ai_flag = ?, updated_at = ?, updated_by = ?, deleted_at = NULL WHERE id = ?`)
+          .run(values.headword, values.plain, doc.sortAs, values.sortKey, values.chapter, doc.root, values.rootPlain,
+            doc.homonymNo, doc.status, doc.aiFlag ? 1 : 0, ts, author ?? null, doc.id);
+      } else {
+        this.db.prepare(`INSERT INTO entries (id, headword, headword_plain, sort_as, sort_key, chapter, root, root_plain, homonym_no, status,
+                         ai_flag, created_at, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+          .run(doc.id, values.headword, values.plain, doc.sortAs, values.sortKey, values.chapter, doc.root, values.rootPlain,
+            doc.homonymNo, doc.status, doc.aiFlag ? 1 : 0, doc.createdAt ?? ts, ts, author ?? null);
+      }
+
+      this.writeChildren(doc);
+      this.indexEntry(doc);
+
+      // Keep the fallback text of incoming cross-references in sync with the headword.
+      this.db.prepare('UPDATE relations SET to_text = ? WHERE to_entry = ?').run(values.headword, doc.id);
+
+      const after = this.getEntry(doc.id)!;
+      const op = !existed ? 'insert' : existed.deleted_at != null ? 'restore' : 'update';
+      this.log(op, doc.id, before, after, author);
+      return after;
+    });
+  }
+
+  private writeChildren(doc: EntryDoc): void {
+    const id = doc.id;
+    this.db.prepare('DELETE FROM senses WHERE entry_id = ?').run(id);
+    this.db.prepare('DELETE FROM field_values WHERE entry_id = ?').run(id);
+    this.db.prepare('DELETE FROM relations WHERE from_entry = ?').run(id);
+    this.db.prepare('DELETE FROM footnotes WHERE entry_id = ?').run(id);
+
+    const insField = this.db.prepare('INSERT INTO field_values (owner_id, entry_id, field_key, value) VALUES (?, ?, ?, ?)');
+    for (const [k, v] of Object.entries(doc.fields)) if (v !== '' && v != null) insField.run(id, id, k, v);
+
+    const insSense = this.db.prepare('INSERT INTO senses (id, entry_id, position, definition) VALUES (?, ?, ?, ?)');
+    const insTr = this.db.prepare('INSERT INTO translations (id, sense_id, lang, text, text_plain, position) VALUES (?, ?, ?, ?, ?, ?)');
+    const insEx = this.db.prepare('INSERT INTO examples (id, sense_id, position) VALUES (?, ?, ?)');
+    const insExT = this.db.prepare('INSERT INTO example_texts (example_id, lang, text) VALUES (?, ?, ?)');
+    doc.senses.forEach((s, si) => {
+      insSense.run(s.id, id, si, s.definition ?? '');
+      s.translations.forEach((t, ti) => insTr.run(t.id, s.id, t.lang, t.text, searchNormalize(t.text), ti));
+      s.examples.forEach((x, xi) => {
+        insEx.run(x.id, s.id, xi);
+        for (const [lang, text] of Object.entries(x.texts)) if (text) insExT.run(x.id, lang, text);
+      });
+      for (const [k, v] of Object.entries(s.fields)) if (v !== '' && v != null) insField.run(s.id, id, k, v);
+    });
+
+    const insRel = this.db.prepare('INSERT INTO relations (id, from_entry, to_entry, to_text, type, position) VALUES (?, ?, ?, ?, ?, ?)');
+    doc.relations.forEach((r, i) => {
+      const target = r.toEntryId && this.db.prepare('SELECT 1 FROM entries WHERE id = ?').get(r.toEntryId) ? r.toEntryId : null;
+      insRel.run(r.id, id, target, r.toText, r.type, i);
+    });
+
+    const insFn = this.db.prepare('INSERT INTO footnotes (id, entry_id, anchor, text, position) VALUES (?, ?, NULL, ?, ?)');
+    doc.footnotes.forEach((f, i) => insFn.run(f.id, id, f.text, i));
+  }
+
+  private indexEntry(doc: EntryDoc): void {
+    this.db.prepare('DELETE FROM search_fts WHERE entry_id = ?').run(doc.id);
+    const tr = doc.senses.flatMap((s) => s.translations.map((t) => t.text)).join(' ');
+    const ex = doc.senses.flatMap((s) => s.examples.flatMap((x) => Object.values(x.texts))).join(' ');
+    this.db.prepare('INSERT INTO search_fts (entry_id, headword, translations, examples) VALUES (?, ?, ?, ?)')
+      .run(doc.id, searchNormalize(doc.headword), searchNormalize(tr), searchNormalize(ex));
+  }
+
+  /** Soft-delete: the entry disappears from the list; references to it become broken. */
+  deleteEntry(id: string, author?: string): void {
+    this.tx(() => {
+      const before = this.getEntry(id);
+      if (!before) return;
+      this.db.prepare('UPDATE entries SET deleted_at = ?, updated_at = ? WHERE id = ?').run(now(), now(), id);
+      this.db.prepare('DELETE FROM search_fts WHERE entry_id = ?').run(id);
+      this.log('delete', id, before, null, author);
+    });
+  }
+
+  private log(op: string, rowId: string, before: EntryDoc | null, after: EntryDoc | null, author?: string): void {
+    this.db.prepare('INSERT INTO change_log (ts, author, table_name, row_id, op, before, after) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(now(), author ?? null, 'entries', rowId, op, before ? JSON.stringify(before) : null, after ? JSON.stringify(after) : null);
+  }
+
+  // ───────────────────────── search ─────────────────────────
+
+  /** Ids of matching entries, in dictionary order. An empty text matches everything. */
+  search(q: SearchQuery): string[] {
+    const text = searchNormalize(q.text);
+    const statusSql = q.status === 'all' ? '' : 'AND e.status = :status';
+    const params: Record<string, SQLInputValue> = q.status === 'all' ? {} : { status: q.status };
+    const order = 'ORDER BY e.sort_key, COALESCE(e.homonym_no, 0)';
+
+    if (!text) {
+      return (this.db.prepare(`SELECT e.id FROM entries e WHERE e.deleted_at IS NULL ${statusSql} ${order}`).all(params) as Row[])
+        .map((r) => String(r.id));
+    }
+
+    const conds: string[] = [];
+    if (q.scope === 'root') {
+      conds.push('e.root_plain LIKE :root');
+      params.root = `${normalizeRoot(q.text)}%`;
+    } else {
+      if (q.scope === 'all' || q.scope === 'headword') {
+        conds.push("e.headword_plain LIKE :like ESCAPE '\\'");
+        params.like = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+      }
+      if (q.scope === 'all' || q.scope === 'translation') {
+        const tokens = text.split(' ').filter(Boolean).map((t) => `"${t.replace(/"/g, '""')}"*`);
+        if (tokens.length) {
+          conds.push('e.id IN (SELECT entry_id FROM search_fts WHERE search_fts MATCH :fts)');
+          params.fts = `{translations examples} : (${tokens.join(' AND ')})`;
+        }
+      }
+    }
+    if (!conds.length) return [];
+    const sql = `SELECT e.id FROM entries e WHERE e.deleted_at IS NULL ${statusSql} AND (${conds.join(' OR ')}) ${order}`;
+    return (this.db.prepare(sql).all(params) as Row[]).map((r) => String(r.id));
+  }
+
+  /** Entries whose headword starts with the text (for the cross-reference picker). */
+  suggestTargets(text: string, limit = 12): { id: string; headword: string; homonymNo: number | null }[] {
+    const t = searchNormalize(text);
+    if (!t) return [];
+    return (this.db.prepare(`SELECT id, headword, homonym_no FROM entries WHERE deleted_at IS NULL AND headword_plain LIKE ? ESCAPE '\\'
+                             ORDER BY (headword_plain = ?) DESC, sort_key LIMIT ?`)
+      .all(`${t.replace(/[\\%_]/g, (c) => `\\${c}`)}%`, t, limit) as Row[])
+      .map((r) => ({ id: String(r.id), headword: String(r.headword), homonymNo: r.homonym_no == null ? null : Number(r.homonym_no) }));
+  }
+
+  // ───────────────────────── quality & stats ─────────────────────────
+
+  quality(): QualityIssue[] {
+    const issues: QualityIssue[] = [];
+    const targets = this.settings.languages.filter((l) => l.role === 'target').map((l) => l.code);
+
+    // Same normalized headword without distinguishing homonym numbers.
+    const dups = this.db.prepare(`
+      SELECT e.id, e.headword, e.headword_plain FROM entries e
+      WHERE e.deleted_at IS NULL AND e.headword_plain IN (
+        SELECT headword_plain FROM entries WHERE deleted_at IS NULL GROUP BY headword_plain
+        HAVING COUNT(*) > 1 AND COUNT(DISTINCT COALESCE(homonym_no, -1)) < COUNT(*))
+      ORDER BY e.sort_key`).all() as Row[];
+    for (const d of dups) issues.push({ kind: 'duplicate', entryId: String(d.id), headword: String(d.headword), detail: String(d.headword_plain) });
+
+    const broken = this.db.prepare(`
+      SELECT e.id, e.headword, r.to_text FROM relations r
+      JOIN entries e ON e.id = r.from_entry AND e.deleted_at IS NULL
+      LEFT JOIN entries t ON t.id = r.to_entry
+      WHERE r.to_entry IS NULL OR t.deleted_at IS NOT NULL
+      ORDER BY e.sort_key`).all() as Row[];
+    for (const b of broken) issues.push({ kind: 'broken-reference', entryId: String(b.id), headword: String(b.headword), detail: String(b.to_text) });
+
+    for (const lang of targets) {
+      const missing = this.db.prepare(`
+        SELECT e.id, e.headword FROM entries e WHERE e.deleted_at IS NULL AND EXISTS (
+          SELECT 1 FROM senses s WHERE s.entry_id = e.id AND NOT EXISTS (
+            SELECT 1 FROM translations t WHERE t.sense_id = s.id AND t.lang = ? AND t.text <> ''))
+        ORDER BY e.sort_key`).all(lang) as Row[];
+      for (const m of missing) issues.push({ kind: 'missing-translation', entryId: String(m.id), headword: String(m.headword), detail: lang });
+    }
+
+    const noSense = this.db.prepare(`SELECT e.id, e.headword FROM entries e WHERE e.deleted_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM senses s WHERE s.entry_id = e.id) ORDER BY e.sort_key`).all() as Row[];
+    for (const m of noSense) issues.push({ kind: 'empty-sense', entryId: String(m.id), headword: String(m.headword), detail: '' });
+
+    if (this.settings.sortMode === 'root') {
+      const noRoot = this.db.prepare(`SELECT id, headword FROM entries WHERE deleted_at IS NULL AND root_plain = '' ORDER BY sort_key`).all() as Row[];
+      for (const m of noRoot) issues.push({ kind: 'missing-root', entryId: String(m.id), headword: String(m.headword), detail: '' });
+    }
+    return issues;
+  }
+
+  stats(): ProjectStats {
+    const byStatus = { draft: 0, review: 0, approved: 0 } as Record<EntryStatus, number>;
+    for (const r of this.db.prepare('SELECT status, COUNT(*) AS n FROM entries WHERE deleted_at IS NULL GROUP BY status').all() as Row[]) {
+      byStatus[r.status as EntryStatus] = Number(r.n);
+    }
+    const byChapter = (this.db.prepare(`SELECT chapter, COUNT(*) AS n, MIN(sort_key) AS k FROM entries WHERE deleted_at IS NULL
+                                        GROUP BY chapter ORDER BY k`).all() as Row[])
+      .map((r) => ({ chapter: String(r.chapter), count: Number(r.n) }));
+    return { total: byStatus.draft + byStatus.review + byStatus.approved, byStatus, byChapter };
+  }
+}

@@ -1,0 +1,105 @@
+/**
+ * Lexicon Studio — main process entry point.
+ * Creates the window, registers IPC, and handles files opened from the OS
+ * (double-click on a .lexproj, "Open with…").
+ */
+import { app, BrowserWindow, Menu, shell, type MenuItemConstructorOptions } from 'electron';
+import { join } from 'node:path';
+import type { LexEvent } from '@shared/api';
+import { closeProject, guardClose, openProjectAt, registerIpc } from './ipc';
+
+let win: BrowserWindow | null = null;
+let pendingFile: string | null = process.argv.find((a) => a.endsWith('.lexproj')) ?? null;
+
+function send(e: LexEvent): void {
+  win?.webContents.send('lex:event', e);
+}
+
+function openFromOs(path: string): void {
+  if (!win || win.webContents.isLoading()) { pendingFile = path; return; }
+  try {
+    send({ type: 'project-opened', info: openProjectAt(path) });
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function createWindow(): void {
+  win = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 1000,
+    minHeight: 640,
+    show: false,
+    title: 'Lexicon Studio',
+    backgroundColor: '#f7f5f0',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      spellcheck: true,
+    },
+  });
+  win.once('ready-to-show', () => win?.show());
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/.test(url)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('did-finish-load', () => {
+    if (pendingFile) { const f = pendingFile; pendingFile = null; openFromOs(f); }
+  });
+  guardClose(win, send);
+  win.on('closed', () => { win = null; });
+
+  if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL);
+  else void win.loadFile(join(__dirname, '../renderer/index.html'));
+}
+
+/**
+ * The visible menu bar is drawn by the UI (so it follows the UI language and
+ * direction). macOS still needs a native menu for the app name and for
+ * copy/paste shortcuts to work in text fields.
+ */
+function buildNativeMenu(): void {
+  if (process.platform !== 'darwin') { Menu.setApplicationMenu(null); return; }
+  const cmd = (command: string) => () => send({ type: 'menu', command });
+  const template: MenuItemConstructorOptions[] = [
+    { role: 'appMenu' },
+    { label: 'File', submenu: [
+      { label: 'New Project…', accelerator: 'Cmd+Shift+N', click: cmd('project.new') },
+      { label: 'Open Project…', accelerator: 'Cmd+O', click: cmd('project.open') },
+      { type: 'separator' },
+      { label: 'New Entry', accelerator: 'Cmd+N', click: cmd('entry.new') },
+    ] },
+    { role: 'editMenu' },
+    { role: 'viewMenu' },
+    { role: 'windowMenu' },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', (_e, argv) => {
+    const file = argv.find((a) => a.endsWith('.lexproj'));
+    if (file) openFromOs(file);
+    if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
+  });
+  app.on('open-file', (e, path) => { e.preventDefault(); openFromOs(path); });
+
+  void app.whenReady().then(() => {
+    registerIpc();
+    buildNativeMenu();
+    createWindow();
+    app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+  });
+
+  app.on('window-all-closed', () => {
+    closeProject();
+    if (process.platform !== 'darwin') app.quit();
+  });
+  app.on('before-quit', () => closeProject());
+}

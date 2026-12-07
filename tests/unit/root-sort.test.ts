@@ -10,7 +10,10 @@ describe('root normalization', () => {
     expect(normalizeRoot('ب ئ ر')).toBe('بءر');
     expect(normalizeRoot('أمر')).toBe('ءمر');
   });
-  it('formats roots with spaces', () => expect(formatRoot('كتب')).toBe('ك ت ب'));
+  it('formats roots with spaces, keeping hamza as typed', () => {
+    expect(formatRoot('كتب')).toBe('ك ت ب');
+    expect(formatRoot('أ-م-ر')).toBe('أ م ر');
+  });
   it('validates roots', () => {
     expect(isValidRoot('ك ت ب')).toBe(true);
     expect(isValidRoot('د ح ر ج')).toBe(true);
