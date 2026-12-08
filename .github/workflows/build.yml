@@ -67,7 +67,9 @@ jobs:
 
   release:
     # A tag such as v1.3.0 publishes the installers as a GitHub Release.
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Runs even if one platform's runner was unavailable, so a release is not lost
+    # because of the other (e.g. macOS queue timeouts); missing files can be added later.
+    if: startsWith(github.ref, 'refs/tags/v') && !cancelled() && needs.installers.result != 'skipped'
     needs: installers
     runs-on: ubuntu-latest
     permissions:
@@ -79,7 +81,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "Lexicon Studio $GITHUB_REF_NAME" \
-            --generate-notes
+          ls dist
+          # If the release was already drafted from the GitHub website, attach the files to it.
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Lexicon Studio $GITHUB_REF_NAME" \
+              --generate-notes
+          fi
