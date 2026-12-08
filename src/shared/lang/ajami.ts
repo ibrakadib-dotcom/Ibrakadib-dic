@@ -31,6 +31,17 @@ export const AJAMI_ADAMAWA: [letter: string, name: string, sound: string][] = [
   ['\u0637', 'tah', 'ɗ'],
   ['\u08A8', 'yeh with two dots below and hamza above', 'ƴ'],
   ['\u08A9', 'yeh with two dots below and dot above', 'ɲ'],
+  // Listed for ŋ in the Nigerian Fulfulde Ajami table; not confirmed for Cameroon.
+  ['\u075D', 'ain with two dots above', 'ŋ?'],
+];
+
+/**
+ * Vowel marks of Adamawa Ajami for the vowels Arabic does not have. Long ē is
+ * written ◌ٜ + ى (+ ◌ٰ when not word-final); long ō with و.
+ */
+export const AJAMI_ADAMAWA_VOWELS: [mark: string, name: string, sound: string][] = [
+  ['\u065C', 'vowel sign dot below', 'e'],
+  ['\u065B', 'vowel sign inverted small v above', 'o'],
 ];
 
 /** Vowel signs used in Ajami besides the ordinary harakat (for e, o, long vowels). */

@@ -18,7 +18,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FF_POSTFIX_HELP, ffPostfix, ffScript } from '@shared/lang/fulfulde';
 import { ADLAM_CORE, ADLAM_DIGIT_ZERO, ADLAM_LATIN, ADLAM_PUNCT, adlamChar, adlamKey } from '@shared/lang/adlam';
-import { AJAMI_ADAMAWA, AJAMI_LETTERS, AJAMI_VOWEL_SIGNS, parseCustomLetters } from '@shared/lang/ajami';
+import { AJAMI_ADAMAWA, AJAMI_ADAMAWA_VOWELS, AJAMI_LETTERS, AJAMI_VOWEL_SIGNS, parseCustomLetters } from '@shared/lang/ajami';
 import { useApp } from '../stores/app';
 
 export type KeyboardLayout = 'ar' | 'ff' | 'adlm' | 'ajami';
@@ -230,10 +230,11 @@ export function VirtualKeyboard() {
         </div>
         <div className="kb-groups">
           <div className="kb-group kb-adamawa"><span>{t('keyboard.adamawa')}</span>
-            {AJAMI_ADAMAWA.map(([l, name, sound]) => (
-              <button key={l} type="button" className="key special with-sound" lang="ff-Arab" title={`${name}${sound ? ` — ${sound}` : ''}`}
+            {[...AJAMI_ADAMAWA, ...AJAMI_ADAMAWA_VOWELS].map(([l, name, sound]) => (
+              <button key={l} type="button" className={`key special with-sound ${/\p{M}/u.test(l) ? 'mark' : ''}`} lang="ff-Arab"
+                title={`${name}${sound ? ` — ${sound.replace('?', ` (${t('keyboard.unconfirmed')})`)}` : ''}`}
                 onMouseDown={(e) => e.preventDefault()} onClick={() => insert(l)}>
-                <span className="glyph">{l}</span>{sound && <span className="lat" lang="ff">{sound}</span>}
+                <span className="glyph">{/\p{M}/u.test(l) ? `◌${l}` : l}</span>{sound && <span className="lat" lang="ff">{sound}</span>}
               </button>
             ))}
             <span className="muted small kb-note">{t('keyboard.adamawaNote')}</span>

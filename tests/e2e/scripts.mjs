@@ -141,7 +141,7 @@ assert.equal(await page.evaluate(() => localStorage.getItem('ui.ajamiExtra')), '
 // Adamawa letters, with the sound they write.
 await page.fill(ajamiTr, '');
 assert.deepEqual(await page.$$eval('.ajami-keyboard .kb-adamawa .key', (els) => els.map((e) => `${e.querySelector('.glyph').textContent}=${e.querySelector('.lat').textContent}`)),
-  ['\u08A1=ɓ', 'ط=ɗ', '\u08A8=ƴ', '\u08A9=ɲ']);
+  ['\u08A1=ɓ', 'ط=ɗ', '\u08A8=ƴ', '\u08A9=ɲ', '\u075D=ŋ?', '◌\u065C=e', '◌\u065B=o']);
 await page.click('.ajami-keyboard .kb-adamawa .key[title^="beh with hamza above"]');
 await page.click('.ajami-keyboard .kb-adamawa .key[title^="yeh with two dots below and hamza above"]');
 assert.equal(await page.inputValue(ajamiTr), '\u08A1\u08A8');
