@@ -97,7 +97,7 @@ export function EntryEditor() {
           {info.settings.showRoot && (
             <label className="field">
               <span className="field-label">{t('editor.root')}</span>
-              <TextInput lang="ar" value={doc.root} onChange={(v) => up({ root: v })} placeholder="ك ت ب" />
+              <TextInput lang={src === 'ar' ? 'ar' : src} value={doc.root} onChange={(v) => up({ root: v })} placeholder={src === 'ar' ? 'ك ت ب' : '—'} />
               {doc.root.trim() && !isValidRoot(doc.root) && <span className="warn">{t('editor.rootInvalid')}</span>}
             </label>
           )}

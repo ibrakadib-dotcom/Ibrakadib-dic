@@ -12,7 +12,7 @@ const en: Strings = {
     newProject: 'New Project…', openProject: 'Open Project…', closeProject: 'Close Project', projectSettings: 'Project Settings…',
     newEntry: 'New Entry', deleteEntry: 'Delete Entry', undo: 'Undo', redo: 'Redo', find: 'Find',
     quality: 'Quality Report', stats: 'Statistics', shortcuts: 'Keyboard Shortcuts…',
-    keyboard: 'Arabic Virtual Keyboard', theme: 'Dark Mode', language: 'Interface Language', preview: 'Live Preview',
+    keyboard: 'Virtual Keyboard', theme: 'Dark Mode', language: 'Interface Language', preview: 'Live Preview',
     about: 'About Lexicon Studio', nextEntry: 'Next Entry', prevEntry: 'Previous Entry', addSense: 'Add Sense',
   },
   toolbar: {
@@ -60,7 +60,7 @@ const en: Strings = {
     addField: 'Add custom field', fieldLabel: 'Field name', options: 'Options (comma-separated)', builtin: 'Built-in',
     resortNote: 'Changing the sort order re-sorts the whole dictionary.',
   },
-  languages: { ar: 'Arabic', fr: 'French', en: 'English', es: 'Spanish', de: 'German', it: 'Italian', tr: 'Turkish', fa: 'Persian', ur: 'Urdu', ru: 'Russian', zh: 'Chinese' },
+  languages: { ar: 'Arabic', fr: 'French', en: 'English', ff: 'Fula (Pular, Fulfulde)', es: 'Spanish', de: 'German', it: 'Italian', tr: 'Turkish', fa: 'Persian', ur: 'Urdu', ru: 'Russian', zh: 'Chinese' },
   options: CONTENT_STRINGS.en.options,
   quality: {
     title: 'Quality report', none: 'No problems found. 👍', count: '{{n}} warning(s)',
@@ -72,7 +72,11 @@ const en: Strings = {
     title: 'Keyboard shortcuts', press: 'Press the new shortcut…', reset: 'Restore defaults', change: 'Change', conflict: 'Used by: {{a}}',
   },
   statusbar: { saved: 'Auto-saved {{t}}', saving: 'Saving…', entries: '{{n}} entries', shown: 'Showing {{n}} of {{t}}', error: 'Save error: {{e}}' },
-  keyboard: { title: 'Arabic keyboard', close: 'Close', marks: 'Vowel marks', hamza: 'Hamza', punct: 'Punctuation', letters: 'Letters' },
+  keyboard: {
+    title: 'Keyboard', close: 'Close', marks: 'Vowel marks', hamza: 'Hamza', punct: 'Punctuation', letters: 'Letters',
+    layouts: { ar: 'Arabic', ff: 'Fula' }, shift: 'Capitals', loan: 'Loanwords',
+    ffTyping: 'On your own keyboard, in Fula fields: type the letter, then ;',
+  },
   book: {
     paginating: 'Paginating…', layout: 'Page layout', preview: 'Book preview', pages: '{{n}} pages', goTo: 'Go to page',
     frontMatter: 'Front matter', indexes: 'Reverse indexes', cropMarks: 'Crop marks', spread: 'Two-page spread',
@@ -89,7 +93,7 @@ const en: Strings = {
     margins: 'Margins', top: 'Top', bottom: 'Bottom', inner: 'Inner (binding)', outer: 'Outer',
     mirrorHint: 'Mirrored margins: the binding is on the right of odd pages in an Arabic book, on the left in a Latin-script book.',
     columns: 'Columns', gap: 'Column gap', rule: 'Rule between columns',
-    fontArabic: 'Arabic font', fontLatin: 'Latin font', fontSize: 'Text size', lineHeight: 'Line spacing',
+    fontArabic: 'Arabic font', noAfricanLetters: 'This font lacks the Fula letters (ɓ ɗ ŋ ɲ ƴ); they will appear in another font. Noto Serif is recommended.', fontLatin: 'Latin font', fontSize: 'Text size', lineHeight: 'Line spacing',
     headwordScale: 'Headword scale', entrySpacing: 'Space between entries', hangingIndent: 'Hanging indent', justify: 'Justify text',
     fontsHint: 'Importing your own fonts (TTF/OTF) comes in phase 3.',
     runningHead: 'Running head with guide words (first and last entry)', thumbIndex: 'Thumb index on the page edge',

@@ -232,7 +232,17 @@ kbd { font-family: ui-monospace, monospace; font-size: 12px; padding: 2px 6px; b
 .meta-line { color: var(--muted); font-size: 12px; text-align: center; }
 
 /* ───────── Arabic virtual keyboard ───────── */
-.arabic-keyboard { border-block-start: 1px solid var(--line); background: var(--panel-2); padding: 8px 12px 10px; }
+.virtual-keyboard { border-block-start: 1px solid var(--line); background: var(--panel-2); padding: 8px 12px 10px; }
+.kb-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; margin-inline: auto 8px; }
+.kb-switch button { border: 0; background: var(--panel); padding: 3px 12px; font: inherit; font-size: 12px; cursor: pointer; color: var(--text); }
+.kb-switch button.on { background: var(--accent); color: #fff; }
+.ff-keyboard .key { font-family: var(--font-latin); font-size: 18px; }
+.ff-keyboard .key.special { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.ff-keyboard .key.loan { color: var(--muted); }
+.ff-keyboard .key.shift { font-family: var(--font-ui); min-width: 90px; }
+.ff-keyboard .key.shift.on { background: var(--accent); color: #fff; }
+.kb-hint { margin: 8px 0 0; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.kb-combo b { font-family: var(--font-latin); font-size: 15px; color: var(--text); }
 .kb-head { display: flex; justify-content: space-between; align-items: center; margin-block-end: 6px; font-size: 13px; }
 .kb-groups { display: flex; flex-wrap: wrap; gap: 10px; margin-block-end: 8px; }
 .kb-group { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
@@ -361,6 +371,7 @@ kbd { font-family: ui-monospace, monospace; font-size: 12px; padding: 2px 6px; b
 .layout-sample { display: flex; min-height: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 .hint { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.hint.warn { color: var(--st-review); display: block; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .seg button { border: 0; background: var(--panel); padding: 5px 14px; cursor: pointer; color: inherit; }
 .seg button + button { border-inline-start: 1px solid var(--line); }

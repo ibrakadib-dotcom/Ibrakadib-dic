@@ -15,7 +15,7 @@ import {
 } from '@shared/types';
 import type { AiTask, Proposal } from '@shared/ai/tasks';
 import type { AiSuggestion } from '@shared/ai/settings';
-import { entryChapter, entrySortKey, isRtlLanguage, searchNormalize, type CollationSettings } from '@shared/lang/sortKey';
+import { COLLATION_VERSION, entryChapter, entrySortKey, isRtlLanguage, searchNormalize, type CollationSettings } from '@shared/lang/sortKey';
 import { normalizeRoot } from '@shared/lang/arabic/root';
 import { mergeFrontMatter, mergeLayout, type FrontMatter, type LayoutSettings } from '@shared/layout/settings';
 import { createHash } from 'node:crypto';
@@ -54,6 +54,7 @@ export class Project {
     });
     const p = new Project(path, db);
     p.syncLanguages();
+    p.setMetaJson('collation_version', COLLATION_VERSION);
     return p;
   }
 
@@ -64,7 +65,13 @@ export class Project {
     const ok = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='meta'").get();
     if (!ok) { db.close(); throw new Error('Not a Lexicon Studio project'); }
     Project.migrate(db);
-    return new Project(path, db);
+    const p = new Project(path, db);
+    // Sort keys are stored: recompute them when the sorting rules of the app changed.
+    if ((p.metaJson<number>('collation_version') ?? 1) < COLLATION_VERSION) {
+      p.resort();
+      p.setMetaJson('collation_version', COLLATION_VERSION);
+    }
+    return p;
   }
 
   private static connect(path: string): DatabaseSync {

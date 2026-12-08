@@ -43,6 +43,8 @@ export function LayoutDialog() {
   const [media, setMedia] = useState<MediaInfo[]>([]);
   const set = <K extends keyof LayoutSettings>(k: K, v: LayoutSettings[K]) => setL((p) => ({ ...p, [k]: v }));
   const families = availableFamilies(info.fonts);
+  // Fulfulde needs ɓ ɗ ŋ ɲ ƴ: warn when the Latin font cannot show them.
+  const usesAfricanLatin = info.settings.languages.some((x) => x.code.split('-')[0] === 'ff');
   const setStyle = (k: TextStyleKey, patch: Partial<TextStyle>) => setL((p) => {
     const next: TextStyle = { ...p.styles[k], ...patch };
     (Object.keys(next) as (keyof TextStyle)[]).forEach((x) => { if (next[x] === undefined || next[x] === '') delete next[x]; });
@@ -155,6 +157,8 @@ export function LayoutDialog() {
                   <select className="input" value={l.fonts.latin} onChange={(e) => set('fonts', { ...l.fonts, latin: e.target.value })}>
                     {families.filter((f) => f.scripts.latin).map((f) => <option key={f.family} value={f.family}>{f.family}{f.bundled ? '' : ' ★'}</option>)}
                   </select>
+                  {usesAfricanLatin && families.find((f) => f.family === l.fonts.latin)?.scripts.african === false
+                    && <span className="hint warn" role="note">{t('layout.noAfricanLetters')}</span>}
                 </label>
                 <Num label={t('layout.fontSize')} unit="pt" min={6} max={18} step={0.5} value={l.fontSize} onChange={(v) => set('fontSize', v)} />
                 <Num label={t('layout.lineHeight')} min={1} max={2.2} step={0.05} value={l.lineHeight} onChange={(v) => set('lineHeight', v)} />

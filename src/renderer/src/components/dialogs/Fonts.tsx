@@ -73,7 +73,7 @@ export function FontsDialog() {
                 <span className="font-name" style={{ fontFamily: `'${f.family}'` }}>{f.family}</span>
                 <span className="font-tags">
                   {f.bundled ? <em>{t('fonts.bundled')}</em> : <em className="imp">{t('fonts.imported', { n: f.faces.length })}</em>}
-                  {f.scripts.arabic && <b>ع</b>}{f.scripts.latin && <b>Aa</b>}
+                  {f.scripts.arabic && <b>ع</b>}{f.scripts.latin && <b>Aa</b>}{f.scripts.african && <b title="ɓ ɗ ŋ ɲ ƴ">ɓŋ</b>}
                   {(info.layout.fonts.arabic === f.family || info.layout.fonts.latin === f.family) && <b className="use">✓</b>}
                 </span>
               </button>

@@ -48,7 +48,7 @@ describe('sfnt font parser', () => {
     expect(readFontInfo(woffToSfnt(amiriBoldWoff, inflate)).weight).toBe(700);
     const la = readFontInfo(woffToSfnt(serifWoff, inflate));
     expect(la.family).toBe('Noto Serif');
-    expect(la.scripts).toEqual({ arabic: false, latin: true });
+    expect(la.scripts).toEqual({ arabic: false, latin: true, african: false }); // the basic Latin subset only
   });
 
   it('lists characters missing from a font', () => {

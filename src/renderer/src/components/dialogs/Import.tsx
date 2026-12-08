@@ -23,7 +23,7 @@ type Step = 'source' | 'columns' | 'preview' | 'done';
 const SEPARATORS = ['\t', ' : ', ' = ', ' - ', ' – ', '|', ';', ','];
 const sepLabel = (s: string) => (s === '\t' ? 'Tab ⇥' : `«${s}»`);
 const PREVIEW_LIMIT = 300;
-const OTHER_LANGS = ['ar', 'fr', 'en', 'es', 'de', 'it', 'tr', 'fa', 'ur', 'ru', 'zh'];
+const OTHER_LANGS = ['ar', 'fr', 'en', 'ff', 'es', 'de', 'it', 'tr', 'fa', 'ur', 'ru', 'zh'];
 
 export function ImportDialog() {
   const { t, i18n } = useTranslation();

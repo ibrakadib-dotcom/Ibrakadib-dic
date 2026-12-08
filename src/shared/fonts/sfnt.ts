@@ -24,7 +24,8 @@ export interface SfntInfo {
   copyright: string;
   /** Number of mapped code points. */
   glyphCount: number;
-  scripts: { arabic: boolean; latin: boolean };
+  /** african: the extra letters of Fulfulde and other African Latin alphabets (ɓ ɗ ŋ ɲ ƴ). */
+  scripts: { arabic: boolean; latin: boolean; african: boolean };
 }
 
 export class FontError extends Error {
@@ -216,6 +217,8 @@ function open(data: Uint8Array): { dv: DataView; t: Map<string, Table> } {
 /** Code points a font must have to set Arabic / Latin dictionary text. */
 const ARABIC_CORE = [0x0627, 0x0628, 0x062a, 0x062c, 0x062d, 0x0633, 0x0639, 0x0642, 0x0643, 0x0644, 0x0645, 0x0646, 0x0647, 0x0648, 0x064a];
 const LATIN_CORE = [0x41, 0x5a, 0x61, 0x7a, 0x30, 0x39];
+/** ɓ ɗ ŋ ɲ ƴ and their capitals. */
+export const AFRICAN_CORE = [0x253, 0x257, 0x14b, 0x272, 0x1b4, 0x181, 0x18a, 0x14a, 0x19d, 0x1b3];
 
 export function readFontInfo(data: Uint8Array): SfntInfo {
   const { dv, t } = open(data);
@@ -249,7 +252,7 @@ export function readFontInfo(data: Uint8Array): SfntInfo {
     license: names.get(13) || '',
     copyright: names.get(0) || '',
     glyphCount: count,
-    scripts: { arabic: ARABIC_CORE.every(has), latin: LATIN_CORE.every(has) },
+    scripts: { arabic: ARABIC_CORE.every(has), latin: LATIN_CORE.every(has), african: AFRICAN_CORE.every(has) },
   };
 }
 

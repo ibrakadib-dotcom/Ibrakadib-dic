@@ -92,8 +92,8 @@ export function buildEpub(job: PrintJob, deps: EpubDeps): Uint8Array {
   }).join('\n');
   const stack = (f: string, fb: string) => `'${f}', ${fb}`;
   add('style.css', `${fontCss}
-body.lx-book { font-family: ${stack(L.fonts.arabic, "'Amiri', serif")}; line-height: ${L.lineHeight}; margin: 0 4%; color: #111; }
-[lang=fr], [lang=en], [lang=es], [lang=de], [lang=it], [lang=tr], [lang=ru], [dir=ltr] { font-family: ${stack(L.fonts.latin, 'serif')}; }
+body.lx-book { font-family: ${stack(L.fonts.arabic, `'Amiri', ${stack(L.fonts.latin, "'Noto Serif', serif")}`)}; line-height: ${L.lineHeight}; margin: 0 4%; color: #111; }
+[lang=fr], [lang=en], [lang=ff], [lang=es], [lang=de], [lang=it], [lang=tr], [lang=ru], [dir=ltr] { font-family: ${stack(L.fonts.latin, "'Noto Serif', serif")}; }
 [lang=ar], [lang=fa], [lang=ur] { font-family: ${stack(L.fonts.arabic, 'serif')}; }
 .lx-entry { margin: 0 0 .5em; padding-inline-start: ${L.hangingIndent}em; text-indent: -${L.hangingIndent}em; }
 .lx-hw { font-weight: bold; color: ${L.styles.headword?.color ?? 'inherit'}; }

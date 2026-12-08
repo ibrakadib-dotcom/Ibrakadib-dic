@@ -12,7 +12,7 @@ const fr: Strings = {
     newProject: 'Nouveau projet…', openProject: 'Ouvrir un projet…', closeProject: 'Fermer le projet', projectSettings: 'Paramètres du projet…',
     newEntry: 'Nouvelle entrée', deleteEntry: "Supprimer l'entrée", undo: 'Annuler', redo: 'Rétablir', find: 'Rechercher',
     quality: 'Rapport de contrôle qualité', stats: 'Statistiques', shortcuts: 'Raccourcis clavier…',
-    keyboard: 'Clavier arabe virtuel', theme: 'Mode sombre', language: "Langue de l'interface", preview: 'Aperçu en direct',
+    keyboard: 'Clavier virtuel', theme: 'Mode sombre', language: "Langue de l'interface", preview: 'Aperçu en direct',
     about: 'À propos', nextEntry: 'Entrée suivante', prevEntry: 'Entrée précédente', addSense: 'Ajouter un sens',
   },
   toolbar: {
@@ -60,7 +60,7 @@ const fr: Strings = {
     addField: 'Ajouter un champ personnalisé', fieldLabel: 'Nom du champ', options: 'Options (séparées par des virgules)', builtin: 'Intégré',
     resortNote: 'Changer le classement réordonne tout le dictionnaire.',
   },
-  languages: { ar: 'Arabe', fr: 'Français', en: 'Anglais', es: 'Espagnol', de: 'Allemand', it: 'Italien', tr: 'Turc', fa: 'Persan', ur: 'Ourdou', ru: 'Russe', zh: 'Chinois' },
+  languages: { ar: 'Arabe', fr: 'Français', en: 'Anglais', ff: 'Peul (pular, fulfulde)', es: 'Espagnol', de: 'Allemand', it: 'Italien', tr: 'Turc', fa: 'Persan', ur: 'Ourdou', ru: 'Russe', zh: 'Chinois' },
   options: CONTENT_STRINGS.fr.options,
   quality: {
     title: 'Rapport de contrôle qualité', none: 'Aucun problème détecté. 👍', count: '{{n}} alerte(s)',
@@ -72,7 +72,11 @@ const fr: Strings = {
     title: 'Raccourcis clavier', press: 'Appuyez sur le nouveau raccourci…', reset: 'Rétablir les valeurs par défaut', change: 'Modifier', conflict: 'Déjà utilisé : {{a}}',
   },
   statusbar: { saved: 'Enregistré automatiquement {{t}}', saving: 'Enregistrement…', entries: '{{n}} entrées', shown: '{{n}} affichées sur {{t}}', error: "Erreur d'enregistrement : {{e}}" },
-  keyboard: { title: 'Clavier arabe', close: 'Fermer', marks: 'Voyelles', hamza: 'Hamza', punct: 'Ponctuation', letters: 'Lettres' },
+  keyboard: {
+    title: 'Clavier', close: 'Fermer', marks: 'Voyelles', hamza: 'Hamza', punct: 'Ponctuation', letters: 'Lettres',
+    layouts: { ar: 'Arabe', ff: 'Peul' }, shift: 'Majuscules', loan: 'Emprunts',
+    ffTyping: 'Au clavier physique, dans les champs en peul : tapez la lettre puis ;',
+  },
   book: {
     paginating: 'Mise en pages…', layout: 'Mise en page', preview: 'Aperçu du livre', pages: '{{n}} pages', goTo: 'Aller à la page',
     frontMatter: 'Pages liminaires', indexes: 'Index inversés', cropMarks: 'Traits de coupe', spread: 'Double page',
@@ -89,7 +93,7 @@ const fr: Strings = {
     margins: 'Marges', top: 'Haut', bottom: 'Bas', inner: 'Petit fond (reliure)', outer: 'Grand fond',
     mirrorHint: 'Marges en miroir : la reliure est à droite des pages impaires pour un livre arabe, à gauche pour un livre latin.',
     columns: 'Colonnes', gap: 'Gouttière', rule: 'Filet entre les colonnes',
-    fontArabic: 'Police arabe', fontLatin: 'Police latine', fontSize: 'Corps du texte', lineHeight: 'Interlignage',
+    fontArabic: 'Police arabe', noAfricanLetters: 'Cette police n’a pas les lettres peules (ɓ ɗ ŋ ɲ ƴ) : elles s’afficheront dans une autre police. Noto Serif est conseillée.', fontLatin: 'Police latine', fontSize: 'Corps du texte', lineHeight: 'Interlignage',
     headwordScale: 'Agrandissement de l’entrée', entrySpacing: 'Espace entre articles', hangingIndent: 'Retrait suspendu', justify: 'Justifier',
     fontsHint: 'L’import de polices (TTF/OTF) arrive en phase 3.',
     runningHead: 'Titre courant avec mots-repères (premier et dernier article)', thumbIndex: 'Onglets sur la tranche',

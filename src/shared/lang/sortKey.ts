@@ -5,9 +5,16 @@
 import { arabicChapter, arabicSortKey, type ArabicCollateOptions } from './arabic/collate';
 import { hasArabic, normalizeArabic } from './arabic/normalize';
 import { rootChapter, rootSortKey } from './arabic/root';
-import { foldLatin, latinSortKey } from './latin/collate';
+import { foldLatin, latinChapter, latinSortKey } from './latin/collate';
 
 export type SortMode = 'alphabetical' | 'root';
+
+/**
+ * Version of the sort-key and chapter algorithms. Projects store their keys;
+ * when this number grows, keys are recomputed the next time a project is opened.
+ * 2: Fulfulde alphabet, letters beyond a–z (ɓ, ŋ, Cyrillic…) no longer ignored.
+ */
+export const COLLATION_VERSION = 2;
 
 export interface CollationSettings extends ArabicCollateOptions {
   /** Language code of the headwords (source language). */
@@ -31,7 +38,7 @@ export function isRtlLanguage(lang: string): boolean {
 /** Alphabetical sort key, regardless of the project's sort mode. */
 export function alphabeticalKey(text: string, s: CollationSettings): string {
   if (s.lang === 'ar' || hasArabic(text)) return arabicSortKey(text, s);
-  return latinSortKey(text, { backwardAccents: s.backwardAccents ?? s.lang === 'fr' });
+  return latinSortKey(text, { backwardAccents: s.backwardAccents ?? s.lang === 'fr', lang: s.lang });
 }
 
 /** Sort key stored in `entries.sort_key` for the project's sort mode. */
@@ -46,8 +53,7 @@ export function entryChapter(e: SortInput, s: CollationSettings): string {
   const text = e.sortAs?.trim() || e.headword;
   if (s.sortMode === 'root' && s.lang === 'ar') return rootChapter(e.root);
   if (s.lang === 'ar' || hasArabic(text)) return arabicChapter(text, s);
-  const first = foldLatin(text).match(/[a-z]/);
-  return first ? first[0].toUpperCase() : '#';
+  return latinChapter(text, s.lang);
 }
 
 /**

@@ -13,7 +13,7 @@ import { Toolbar } from './components/Toolbar';
 import { EntryList } from './components/EntryList';
 import { EntryEditor } from './components/EntryEditor';
 import { PagePreview } from './components/PagePreview';
-import { ArabicKeyboard } from './components/ArabicKeyboard';
+import { installFulfuldeTyping, VirtualKeyboard } from './components/VirtualKeyboard';
 import { StatusBar } from './components/StatusBar';
 import { Welcome } from './components/Welcome';
 import { Splitter } from './components/Splitter';
@@ -103,6 +103,9 @@ export function App() {
     }
   }, [t]);
 
+  // Fulfulde letters from the physical keyboard («b;» → ɓ).
+  useEffect(() => installFulfuldeTyping(), []);
+
   // Global keyboard shortcuts.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -152,7 +155,7 @@ export function App() {
             <Splitter cssVar="--list-w" min={200} max={520} />
             <div className="editor-col">
               <div className="editor-scroll"><EntryEditor /></div>
-              {showKeyboard && <ArabicKeyboard />}
+              {showKeyboard && <VirtualKeyboard />}
             </div>
             {showPreview && <><Splitter cssVar="--preview-w" min={280} max={760} invert /><PagePreview /></>}
           </div>
@@ -185,7 +188,7 @@ export function App() {
       {dialog === 'merge' && info && <MergeDialog />}
       {dialog === 'about' && (
         <Modal title={t('menu.about')} onClose={() => useApp.getState().setDialog(null)}>
-          <p><strong>{t('app.name')}</strong> — Lexicon Studio 1.0.0</p>
+          <p><strong>{t('app.name')}</strong> — Lexicon Studio 1.1.0</p>
           <p>{t('app.tagline')}</p>
           <p className="muted">Fonts: Amiri, Scheherazade New, Noto Naskh Arabic, Noto Sans Arabic, Noto Serif — SIL Open Font License.</p>
         </Modal>

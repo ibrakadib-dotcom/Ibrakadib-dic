@@ -114,6 +114,7 @@ const LANG_WORDS: Record<string, string[]> = {
   ar: ['arabic', 'arabe', 'العربية', 'عربي', 'عربية'],
   fr: ['french', 'français', 'francais', 'française', 'الفرنسية', 'فرنسي', 'فرنسية', 'fr'],
   en: ['english', 'anglais', 'الإنجليزية', 'الانجليزية', 'الإنكليزية', 'إنجليزي', 'انجليزي', 'en'],
+  ff: ['fula', 'fulah', 'fulani', 'fulfulde', 'pular', 'pulaar', 'peul', 'poular', 'الفولانية', 'فولاني', 'فولانية', 'البولار', 'بولار', 'الفلانية', 'ff'],
   es: ['spanish', 'espagnol', 'español', 'الإسبانية', 'اسباني'],
   de: ['german', 'allemand', 'deutsch', 'الألمانية', 'الماني'],
   it: ['italian', 'italien', 'italiano', 'الإيطالية'],
