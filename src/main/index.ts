@@ -3,7 +3,7 @@
  * Creates the window, registers IPC, and handles files opened from the OS
  * (double-click on a .lexproj, "Open with…").
  */
-import { app, BrowserWindow, Menu, protocol, shell, type MenuItemConstructorOptions } from 'electron';
+import { app, BrowserWindow, Menu, protocol, session, shell, type MenuItemConstructorOptions } from 'electron';
 import { join } from 'node:path';
 import type { LexEvent } from '@shared/api';
 import { closeProject, currentProject, guardClose, openProjectAt, registerIpc } from './ipc';
@@ -74,6 +74,15 @@ function createWindow(): void {
     if (/^https?:/.test(url)) void shell.openExternal(url);
     return { action: 'deny' };
   });
+  // The window only ever shows the app itself: a link or a dropped file must not
+  // replace it with another page that would inherit the app's bridge.
+  win.webContents.on('will-navigate', (e, url) => {
+    if (url !== win?.webContents.getURL()) {
+      e.preventDefault();
+      if (/^https?:/.test(url)) void shell.openExternal(url);
+    }
+  });
+  win.webContents.on('will-attach-webview', (e) => e.preventDefault());
   win.webContents.on('did-finish-load', () => {
     if (pendingFile) { const f = pendingFile; pendingFile = null; openFromOs(f); }
   });
@@ -147,6 +156,11 @@ if (!app.requestSingleInstanceLock()) {
   app.on('open-file', (e, path) => { e.preventDefault(); openFromOs(path); });
 
   void app.whenReady().then(() => {
+    // The app needs no camera, microphone, location, notifications or similar.
+    session.defaultSession.setPermissionRequestHandler((_wc, permission, done) =>
+      done(permission === 'clipboard-sanitized-write'));
+    session.defaultSession.setPermissionCheckHandler((_wc, permission) =>
+      permission === 'clipboard-sanitized-write');
     registerIpc();
     registerMediaProtocol();
     buildNativeMenu();
