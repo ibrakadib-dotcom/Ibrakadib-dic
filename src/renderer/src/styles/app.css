@@ -255,6 +255,7 @@ kbd { font-family: ui-monospace, monospace; font-size: 12px; padding: 2px 6px; b
 .ajami-keyboard .key.special { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .ajami-keyboard .key.mark.ajami { border-style: dashed; }
 .ajami-keyboard .key.with-sound { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; min-width: 42px; padding-block: 2px; }
+.ajami-keyboard .kb-note { margin-inline-start: 8px; max-width: 420px; }
 .ajami-keyboard .key.with-sound .lat { font-family: var(--font-latin); font-size: 11px; color: var(--muted); }
 .kb-custom-edit { display: inline-flex; gap: 6px; align-items: center; }
 .kb-custom-edit input { font-family: var(--font-ar); font-size: 17px; min-width: 240px; }

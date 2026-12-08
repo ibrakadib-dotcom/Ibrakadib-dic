@@ -236,6 +236,7 @@ export function VirtualKeyboard() {
                 <span className="glyph">{l}</span>{sound && <span className="lat" lang="ff">{sound}</span>}
               </button>
             ))}
+            <span className="muted small kb-note">{t('keyboard.adamawaNote')}</span>
           </div>
         </div>
         <div className="kb-groups">

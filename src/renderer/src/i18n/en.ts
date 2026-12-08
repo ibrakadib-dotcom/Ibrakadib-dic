@@ -76,7 +76,7 @@ const en: Strings = {
     title: 'Keyboard', close: 'Close', marks: 'Vowel marks', hamza: 'Hamza', punct: 'Punctuation', letters: 'Letters',
     layouts: { ar: 'Arabic', ff: 'Fula', adlm: 'Adlam', ajami: 'Ajami' }, shift: 'Capitals', loan: 'Loanwords',
     ffTyping: 'On your own keyboard, in Fula fields: type the letter, then ;',
-    digits: 'Digits', adamawa: 'Adamawa', extended: 'Extended letters', custom: 'My letters', customEmpty: 'No letters yet: add the ones your tradition uses.',
+    digits: 'Digits', adamawa: 'Adamawa', adamawaNote: 'A word-initial vowel sits on ع (عَ عِ عُ); long vowels: ى with the vowel mark for ē, و for ō and ū.', extended: 'Extended letters', custom: 'My letters', customEmpty: 'No letters yet: add the ones your tradition uses.',
     customEdit: 'Edit…', customSave: 'Save', customPlaceholder: 'Paste the letters here, separated by spaces',
     adlamPhonetic: 'Type with Latin letters', adlamPhoneticHelp: 'In Adlam fields: a → 𞤢, aa → 𞤢𞥄, b; → 𞤩, n;; → 𞤽, digits → 𞥑𞥒𞥓. Untick to use your system’s Adlam keyboard.',
   },

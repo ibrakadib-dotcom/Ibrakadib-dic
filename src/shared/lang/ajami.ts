@@ -22,14 +22,15 @@ export const AJAMI_LETTERS: [letter: string, name: string][] = [
 ];
 
 /**
- * Letters added to Unicode (Arabic Extended-A, 2014) for Fula written in
- * Adamawa (Cameroon, Nigeria), from the alphabet agreed in Ngaoundéré in 1998.
- * The sound is given where the sources agree; check it against your own tradition.
+ * Letters of Adamawa Fulfulde Ajami (Cameroon, Nigeria) for the sounds Arabic
+ * does not have. ࢡ ࢨ ࢩ were added to Unicode (Arabic Extended-A) for this
+ * alphabet; the Unicode charts give their sounds. ɗ is written with ṭāʾ (ط).
  */
 export const AJAMI_ADAMAWA: [letter: string, name: string, sound: string][] = [
   ['\u08A1', 'beh with hamza above', 'ɓ'],
+  ['\u0637', 'tah', 'ɗ'],
   ['\u08A8', 'yeh with two dots below and hamza above', 'ƴ'],
-  ['\u08A9', 'yeh with two dots below and dot above', ''],
+  ['\u08A9', 'yeh with two dots below and dot above', 'ɲ'],
 ];
 
 /** Vowel signs used in Ajami besides the ordinary harakat (for e, o, long vowels). */

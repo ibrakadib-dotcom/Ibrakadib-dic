@@ -76,7 +76,7 @@ const fr: Strings = {
     title: 'Clavier', close: 'Fermer', marks: 'Voyelles', hamza: 'Hamza', punct: 'Ponctuation', letters: 'Lettres',
     layouts: { ar: 'Arabe', ff: 'Peul', adlm: 'Adlam', ajami: 'Ajami' }, shift: 'Majuscules', loan: 'Emprunts',
     ffTyping: 'Au clavier physique, dans les champs en peul : tapez la lettre puis ;',
-    digits: 'Chiffres', adamawa: 'Adamaoua', extended: 'Lettres étendues', custom: 'Mes lettres', customEmpty: 'Aucune lettre : ajoutez celles de votre tradition.',
+    digits: 'Chiffres', adamawa: 'Adamaoua', adamawaNote: 'Voyelle initiale portée par ع (عَ عِ عُ) ; longues : ى avec la voyelle pour ē, و pour ō et ū.', extended: 'Lettres étendues', custom: 'Mes lettres', customEmpty: 'Aucune lettre : ajoutez celles de votre tradition.',
     customEdit: 'Modifier…', customSave: 'Enregistrer', customPlaceholder: 'Collez les lettres ici, séparées par des espaces',
     adlamPhonetic: 'Saisie en lettres latines', adlamPhoneticHelp: 'Dans les champs en adlam : a → 𞤢, aa → 𞤢𞥄, b; → 𞤩, n;; → 𞤽, chiffres → 𞥑𞥒𞥓. Décochez pour utiliser le clavier adlam du système.',
   },
