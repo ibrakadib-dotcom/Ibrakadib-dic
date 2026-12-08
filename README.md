@@ -466,7 +466,9 @@ npm run dist:mac     # على macOS    → release/LexiconStudio-1.3.0-arm64.dmg
 
 <div dir="rtl">
 
-التفاصيل، ومنها التوقيع الرقمي والبناء التلقائي عبر GitHub Actions، في [docs/BUILD.md](docs/BUILD.md).
+**دون بناء محلي:** كل دفع إلى `main` يبني ملفَّي ‎.exe و‎.dmg على GitHub Actions، فتنزّلهما من Artifacts. ودفعُ وسمٍ مثل `v1.3.0` ينشر صفحة Release فيها ملفات التثبيت.
+
+التفاصيل، ومنها التوقيع الرقمي، في [docs/BUILD.md](docs/BUILD.md).
 
 ## بنية المشروع
 

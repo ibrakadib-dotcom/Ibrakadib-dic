@@ -11,8 +11,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run typecheck
@@ -32,7 +32,7 @@ jobs:
         run: xvfb-run -a node tests/e2e/fulfulde.mjs
       - name: Fula in Adlam and Ajami (keyboards, order, bulk script conversion, PDF)
         run: xvfb-run -a node tests/e2e/scripts.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with: { name: e2e-screenshots, path: tests/e2e/screenshots }
 
@@ -47,8 +47,8 @@ jobs:
             target: --mac
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
@@ -57,10 +57,29 @@ jobs:
         env:
           # Unsigned builds unless signing secrets are configured (see docs/BUILD.md).
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: installer-${{ matrix.os }}
           path: |
             release/*.exe
             release/*.dmg
           if-no-files-found: error
+
+  release:
+    # A tag such as v1.3.0 publishes the installers as a GitHub Release.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: installers
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with: { pattern: installer-*, path: dist, merge-multiple: true }
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Lexicon Studio $GITHUB_REF_NAME" \
+            --generate-notes
