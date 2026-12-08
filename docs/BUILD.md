@@ -26,7 +26,7 @@ npm run dist:linux   # Linux   → AppImage (اختياري)
 
 1. على Ubuntu: فحص الأنواع، ثم 200 اختبار وحدة، ثم البناء، ثم 7 اختبارات شاملة تحت Xvfb.
 2. على `windows-latest`: بناء ‎.exe.
-3. على `macos-latest`: بناء ‎.dmg لمعالجات Apple Silicon وIntel.
+3. على `macos-latest`: بناء ‎.dmg لمعالجات Apple Silicon وIntel. **(موقوف مؤقتًا** لأن أجهزة macOS على GitHub لم تكن متاحة. لإعادته، أزل علامة التعليق عن سطري macOS في `.github/workflows/build.yml`.)
 
 تُنزَّل الملفات من صفحة التشغيل (Actions ← التشغيل ← Artifacts).
 
@@ -44,7 +44,7 @@ git push origin v1.3.0
 
 <div dir="rtl">
 
-3. تمرّ الاختبارات، ثم تُبنى ملفات ‎.exe و‎.dmg، ثم تُنشأ تلقائيًا صفحة **Release** على GitHub فيها ملفات التثبيت وملاحظات الإصدار. رابطها: `https://github.com/<المالك>/<المستودع>/releases`.
+3. تمرّ الاختبارات، ثم يُبنى ملف ‎.exe (و‎.dmg عند تفعيله)، ثم تُنشأ تلقائيًا صفحة **Release** على GitHub فيها ملفات التثبيت وملاحظات الإصدار. رابطها: `https://github.com/<المالك>/<المستودع>/releases`.
 
 ## التوقيع الرقمي (اختياري لكنه موصى به للتوزيع)
 

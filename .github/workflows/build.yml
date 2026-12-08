@@ -43,8 +43,10 @@ jobs:
         include:
           - os: windows-latest
             target: --win
-          - os: macos-latest
-            target: --mac
+          # macOS paused: GitHub's macOS runners were unavailable (queue timeouts).
+          # To build the .dmg again, restore these two lines:
+          # - os: macos-latest
+          #   target: --mac
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
