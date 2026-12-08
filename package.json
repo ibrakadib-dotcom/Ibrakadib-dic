@@ -32,7 +32,7 @@
     "electron": "^45.6.1",
     "electron-builder": "^26.0.12",
     "electron-vite": "^6.0.0",
-    "i18next": "^25.0.0",
+    "i18next": "^26.7.2",
     "pdf-lib": "^1.17.1",
     "playwright": "^1.63.0",
     "react": "^19.1.0",
@@ -51,5 +51,9 @@
     "@fontsource/noto-sans-adlam": "^5.3.1",
     "docx": "^9.16.2",
     "fflate": "^0.8.4"
+  },
+  "overrides": {
+    "tar": "^8.1.5",
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.11"
   }
 }
