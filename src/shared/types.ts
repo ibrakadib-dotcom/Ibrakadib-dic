@@ -119,7 +119,8 @@ export interface SearchQuery {
   text: string;
   /** 'all' searches headwords and translations; 'root' matches the root only. */
   scope: 'all' | 'headword' | 'translation' | 'root';
-  status: EntryStatus | 'all';
+  /** 'ai' = entries flagged by the AI and not yet reviewed. */
+  status: EntryStatus | 'all' | 'ai';
 }
 
 export type QualityIssueKind =
@@ -139,7 +140,17 @@ export interface QualityIssue {
 export interface ProjectStats {
   total: number;
   byStatus: Record<EntryStatus, number>;
-  byChapter: { chapter: string; count: number }[];
+  byChapter: { chapter: string; count: number; byStatus: Record<EntryStatus, number> }[];
+  /** Senses per domain code (a sense with several domains counts in each; '' = none). */
+  byDomain: { domain: string; count: number }[];
+  senses: number;
+  /** Senses with a non-empty translation, per target language. */
+  translated: Record<string, number>;
+  /** Entries flagged by the AI and not yet reviewed, and suggestions waiting in the review queue. */
+  aiFlagged: number;
+  aiPending: number;
+  /** Entries saved per day over the last 30 days (ISO date → count). */
+  activity: { day: string; count: number }[];
 }
 
 export interface ProjectInfo {
@@ -191,6 +202,9 @@ export function targetLanguages(settings: ProjectSettings): string[] {
 export function sourceLanguage(settings: ProjectSettings): string {
   return settings.languages.find((l) => l.role === 'source')?.code ?? 'ar';
 }
+
+/** One saved version of an entry (from the change log). doc = null for a deletion. */
+export interface EntryVersion { id: number; ts: string; author: string; op: 'insert' | 'update' | 'delete' | 'restore'; doc: EntryDoc | null }
 
 /** A layout or cover template saved by the user in the project file. */
 export interface UserTemplate { id: string; kind: 'interior' | 'cover'; name: string; data: unknown }

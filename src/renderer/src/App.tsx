@@ -32,6 +32,11 @@ import { TemplatesDialog } from './components/dialogs/Templates';
 import { CoverDialog } from './components/cover/CoverDialog';
 import { ImportDialog } from './components/dialogs/Import';
 import { BulkEditDialog } from './components/dialogs/BulkEdit';
+import { AiSettingsDialog } from './components/dialogs/AiSettings';
+import { AiBatchDialog } from './components/dialogs/AiBatch';
+import { HistoryDialog } from './components/dialogs/History';
+import { BackupsDialog } from './components/dialogs/Backups';
+import { MergeDialog } from './components/dialogs/Merge';
 
 export function App() {
   const { t } = useTranslation();
@@ -82,6 +87,19 @@ export function App() {
       case 'importData': if (s.info) s.setDialog('import'); break;
       case 'replace': if (s.info) s.setDialog('replace'); break;
       case 'bulkField': if (s.info) s.setDialog('bulkField'); break;
+      case 'aiSettings': s.setDialog('aiSettings'); break;
+      case 'aiBatch': if (s.info) s.setDialog('aiBatch'); break;
+      case 'aiReview': if (s.info) s.setDialog('aiReview'); break;
+      case 'history': if (s.info) s.setDialog('history'); break;
+      case 'backups': if (s.info) s.setDialog('backups'); break;
+      case 'mergeWork': if (s.info) s.setDialog('merge'); break;
+      case 'shareExport':
+        if (s.info) {
+          await s.flush();
+          const path = await api('share:export');
+          if (path && window.confirm(t('merge.exported', { path }))) void api('app:reveal', path);
+        }
+        break;
     }
   }, [t]);
 
@@ -114,6 +132,8 @@ export function App() {
         'book.layout': 'layout', 'book.frontMatter': 'frontMatter', 'book.preview': 'bookPreview', 'book.export': 'exportBook',
         'book.fonts': 'fonts', 'book.templates': 'templates', 'book.cover': 'cover',
         'file.import': 'importData', 'edit.replace': 'replace', 'edit.bulkField': 'bulkField',
+        'file.share': 'shareExport', 'file.merge': 'mergeWork', 'file.backups': 'backups', 'entry.history': 'history',
+        'tools.aiBatch': 'aiBatch', 'tools.aiReview': 'aiReview', 'tools.aiSettings': 'aiSettings',
       };
       if (map[ev.command]) void runAction(map[ev.command]);
     } else if (ev.type === 'project-opened') {
@@ -157,9 +177,15 @@ export function App() {
       {dialog === 'import' && info && <ImportDialog />}
       {dialog === 'replace' && info && <BulkEditDialog initialTab="replace" />}
       {dialog === 'bulkField' && info && <BulkEditDialog initialTab="field" />}
+      {dialog === 'aiSettings' && <AiSettingsDialog />}
+      {dialog === 'aiBatch' && info && <AiBatchDialog />}
+      {dialog === 'aiReview' && info && <AiBatchDialog initialTab="review" />}
+      {dialog === 'history' && info && <HistoryDialog />}
+      {dialog === 'backups' && info && <BackupsDialog />}
+      {dialog === 'merge' && info && <MergeDialog />}
       {dialog === 'about' && (
         <Modal title={t('menu.about')} onClose={() => useApp.getState().setDialog(null)}>
-          <p><strong>{t('app.name')}</strong> — Lexicon Studio 0.4.0</p>
+          <p><strong>{t('app.name')}</strong> — Lexicon Studio 1.0.0</p>
           <p>{t('app.tagline')}</p>
           <p className="muted">Fonts: Amiri, Scheherazade New, Noto Naskh Arabic, Noto Sans Arabic, Noto Serif — SIL Open Font License.</p>
         </Modal>

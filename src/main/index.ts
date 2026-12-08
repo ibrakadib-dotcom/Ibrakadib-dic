@@ -8,6 +8,10 @@ import { join } from 'node:path';
 import type { LexEvent } from '@shared/api';
 import { closeProject, currentProject, guardClose, openProjectAt, registerIpc } from './ipc';
 
+// --user-data-dir=… (used by the tests) also moves the app's own files: recent projects, AI settings, backups.
+const userDataArg = app.commandLine.getSwitchValue('user-data-dir');
+if (userDataArg) app.setPath('userData', userDataArg);
+
 // Images stored in the project file are served as lexmedia://media/<id>.
 protocol.registerSchemesAsPrivileged([
   { scheme: 'lexmedia', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
@@ -97,6 +101,10 @@ function buildNativeMenu(): void {
       { label: 'New Entry', accelerator: 'Cmd+N', click: cmd('entry.new') },
       { type: 'separator' },
       { label: 'Import from Excel / CSV / Word…', click: cmd('file.import') },
+      { type: 'separator' },
+      { label: 'Save a Copy for Another Editor…', click: cmd('file.share') },
+      { label: 'Merge Work from a Copy…', click: cmd('file.merge') },
+      { label: 'Backups…', click: cmd('file.backups') },
     ] },
     // No accelerators here: the window handles the (customizable) shortcuts itself.
     { label: 'Book', submenu: [
@@ -114,6 +122,12 @@ function buildNativeMenu(): void {
       { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }, { type: 'separator' },
       { label: 'Find and Replace…', click: cmd('edit.replace') },
       { label: 'Edit a Field in Many Entries…', click: cmd('edit.bulkField') },
+      { label: 'Entry History…', accelerator: 'Cmd+Shift+H', click: cmd('entry.history') },
+    ] },
+    { label: 'AI', submenu: [
+      { label: 'Run AI on Entries…', accelerator: 'F9', click: cmd('tools.aiBatch') },
+      { label: 'Review AI Suggestions…', accelerator: 'Shift+F9', click: cmd('tools.aiReview') },
+      { label: 'AI Settings…', click: cmd('tools.aiSettings') },
     ] },
     { role: 'viewMenu' },
     { role: 'windowMenu' },

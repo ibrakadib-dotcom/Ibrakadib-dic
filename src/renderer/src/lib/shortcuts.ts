@@ -12,7 +12,8 @@ export type ActionId =
   | 'toggleKeyboard' | 'togglePreview' | 'toggleTheme' | 'quality' | 'stats' | 'settings'
   | 'newProject' | 'openProject' | 'statusDraft' | 'statusReview' | 'statusApproved'
   | 'layout' | 'frontMatter' | 'bookPreview' | 'exportBook' | 'fonts' | 'templates' | 'cover'
-  | 'importData' | 'replace' | 'bulkField';
+  | 'importData' | 'replace' | 'bulkField'
+  | 'aiBatch' | 'aiReview' | 'aiSettings' | 'history' | 'backups' | 'shareExport' | 'mergeWork';
 
 export const DEFAULT_SHORTCUTS: Record<ActionId, string> = {
   newEntry: 'Mod+N',
@@ -44,6 +45,13 @@ export const DEFAULT_SHORTCUTS: Record<ActionId, string> = {
   importData: 'Mod+I',
   replace: 'Mod+Alt+F',
   bulkField: 'Mod+Shift+E',
+  aiBatch: 'F9',
+  aiReview: 'Shift+F9',
+  aiSettings: '',
+  history: 'Mod+Shift+H',
+  backups: '',
+  shareExport: '',
+  mergeWork: '',
 };
 
 const STORAGE_KEY = 'ui.shortcuts';

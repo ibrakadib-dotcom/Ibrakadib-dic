@@ -4,6 +4,7 @@ import { CONTENT_STRINGS } from '@shared/i18n/content';
 const fr: Strings = {
   app: { name: 'Lexicon Studio', tagline: 'Rédiger, mettre en page et publier des dictionnaires bilingues et trilingues' },
   menu: {
+    shareExport: 'Enregistrer une copie pour un autre rédacteur…', mergeWork: 'Fusionner le travail d’une copie…', backups: 'Sauvegardes…', history: 'Historique de l’entrée…', aiBatch: 'IA sur plusieurs entrées…', aiReview: 'Revoir les suggestions de l’IA…', aiSettings: 'Réglages de l’IA…',
     import: 'Importer depuis Excel, CSV ou Word…', replace: 'Rechercher et remplacer…', bulkField: 'Modifier un champ dans plusieurs entrées…',
     fonts: 'Polices…', templates: 'Modèles de mise en page…', cover: 'Couverture…',
     book: 'Livre', layout: 'Mise en page…', frontMatter: 'Pages liminaires et index…', bookPreview: 'Aperçu du livre', export: 'Exporter…',
@@ -66,7 +67,7 @@ const fr: Strings = {
     kinds: { duplicate: 'Doublon', 'broken-reference': 'Renvoi cassé', 'missing-translation': 'Traduction manquante', 'empty-sense': 'Entrée sans sens', 'missing-root': 'Racine manquante' },
     refresh: 'Actualiser',
   },
-  stats: { title: 'Statistiques', total: 'Nombre d’entrées', progress: 'Avancement (validées)', byChapter: 'Entrées par lettre', byStatus: 'Par statut' },
+  stats: { title: 'Statistiques', total: 'Nombre d’entrées', progress: 'Avancement (validées)', byChapter: 'Entrées par lettre', byStatus: 'Par statut', senses: 'Sens', aiFlagged: 'À relire', aiPending: 'Suggestions en attente', translated: 'Sens traduits par langue', byDomain: 'Sens par domaine', noDomain: 'Sans domaine', activity: 'Activité sur 30 jours (entrées modifiées)', },
   shortcuts: {
     title: 'Raccourcis clavier', press: 'Appuyez sur le nouveau raccourci…', reset: 'Rétablir les valeurs par défaut', change: 'Modifier', conflict: 'Déjà utilisé : {{a}}',
   },
@@ -305,6 +306,58 @@ const fr: Strings = {
     willChange: '{{n}} entrées seront modifiées',
     applied: '{{n}} entrées modifiées. Annulable en une fois.',
   },
-  common: { ok: 'OK', cancel: 'Annuler', yes: 'Oui', no: 'Non', close: 'Fermer', delete: 'Supprimer' },
+  ai: {
+    panel: 'Assistant IA', filter: 'Suggestions non relues', flagged: 'Cette entrée contient une suggestion de l’IA qui n’a pas été relue.', markReviewed: 'Relu',
+    tasks: { translate: 'Proposer la traduction', definition: 'Définition courte', examples: 'Exemples en contexte', synonyms: 'Synonymes et antonymes', morphology: 'Racine et schème', pronunciation: 'Prononciation', diacritize: 'Vocalisation automatique', review: 'Relire l’entrée' },
+    sense: 'Sens {{n}}', translationIn: 'Traduction ({{lang}})', exampleN: 'Exemple {{n}}', newExample: 'Nouvel exemple',
+    newRel: { synonym: 'Nouveau synonyme', antonym: 'Nouvel antonyme', see: 'Nouveau renvoi', compare: 'Nouveau « comparer »' },
+    accept: 'Accepter la sélection ({{n}})', acceptShort: 'Accepter', reject: 'Rejeter', nothing: 'Rien à proposer : l’entrée est complète pour cette tâche.', reviewClean: 'Aucun problème trouvé dans cette entrée.',
+    reviewHint: 'Rien n’est écrit dans le dictionnaire sans votre accord ; l’entrée reste marquée ✦ jusqu’à relecture.', openSettings: 'Réglages…', undoLabel: 'Suggestions de l’IA acceptées',
+    providers: { claude: 'Claude', openai: 'OpenAI', ollama: 'Ollama (local)' },
+    errors: {
+      noKey: 'Aucune clé API.', noModel: 'Modèle non choisi ou indisponible.', auth: 'Clé invalide ou sans autorisation.', rate: 'Limite de requêtes atteinte ; réessayez plus tard.',
+      network: 'Connexion au service impossible.', refused: 'Le modèle a refusé cette demande.', truncated: 'La réponse a été coupée.', badAnswer: 'Réponse dans un format inattendu.',
+      request: 'Le service a refusé la requête.', api: 'Erreur du service d’IA.', cancelled: 'Annulé.',
+    },
+    settings: {
+      title: 'Réglages de l’IA', provider: 'Fournisseur', key: 'Clé API', keySaved: '•••••••• (enregistrée)', removeKey: 'Supprimer la clé',
+      keychain: 'La clé est chiffrée dans le trousseau du système, jamais dans le fichier du projet.', noKeychain: 'Pas de trousseau sur ce système : la clé reste en mémoire jusqu’à la fermeture.',
+      ollamaUrl: 'Adresse d’Ollama', model: 'Modèle', pickModel: 'Saisissez le modèle, ou cliquez sur « Tester » pour voir les modèles disponibles.',
+      effort: 'Profondeur de réflexion', efforts: { low: 'Rapide', medium: 'Équilibré', high: 'Approfondi' },
+      test: 'Tester la connexion', testOk: 'Connexion réussie ({{n}} modèles disponibles).',
+      about: {
+        claude: 'Modèles Claude d’Anthropic. Créez une clé sur console.anthropic.com. Par défaut : Claude Opus 5.5.',
+        openai: 'Modèles d’OpenAI. Créez une clé sur platform.openai.com et choisissez le modèle.',
+        ollama: 'Un modèle qui tourne sur votre ordinateur, sans Internet. Installez Ollama (ollama.com) puis un modèle (p. ex. ollama pull qwen3:8b).',
+      },
+      privacy: 'L’assistant envoie le texte de l’entrée concernée au fournisseur choisi, uniquement quand vous le demandez.', privacyLocal: 'Avec Ollama, tout reste sur votre ordinateur.',
+    },
+    batch: {
+      title: 'IA sur plusieurs entrées', run: 'Lancer', review: 'Relecture ({{n}})', task: 'Tâche', langs: 'Langues', overwrite: 'Remplacer aussi les valeurs existantes',
+      start: 'Lancer sur {{n}} entrées', cancel: 'Arrêter', hint: 'Fournisseur : {{provider}}. Les entrées déjà complètes ne sont pas envoyées. Les résultats sont des suggestions à relire ; rien n’est écrit dans le dictionnaire.',
+      progress: '{{done}} / {{total}} — {{s}} suggestions', skipped: '{{n}} entrées complètes ignorées', errors: '{{n}} erreurs :', finished: 'Terminé.', cancelled: 'Arrêté.', goReview: 'Relire les suggestions',
+      empty: 'Aucune suggestion en attente.', paged: 'Les {{n}} premières sur {{total}} ; les suivantes apparaissent une fois celles-ci traitées.', stale: 'L’entrée a changé depuis',
+      acceptShown: 'Accepter la sélection affichée ({{n}})', rejectShown: 'Rejeter l’affichage',
+    },
+  },
+  history: {
+    title: 'Historique', entry: 'Versions de « {{h}} »', deleted: 'Corbeille ({{n}})', current: 'Version actuelle', pick: 'Choisissez une version.',
+    restore: 'Restaurer une version', restoreThis: 'Restaurer cette version', undelete: 'Restaurer', binEmpty: 'La corbeille est vide.',
+    ops: { insert: 'Création', update: 'Modification', delete: 'Suppression', restore: 'Restauration' }, authors: { ai: 'IA', import: 'import', merge: 'fusion' },
+  },
+  backups: {
+    title: 'Sauvegardes', hint: 'Une copie est enregistrée toutes les dix minutes si le projet a changé, et à sa fermeture, dans le dossier de l’application. Les 30 dernières copies automatiques sont gardées ; les copies nommées ne sont jamais supprimées.',
+    now: 'Sauvegarder maintenant', label: 'Nom', labelPlaceholder: 'Nom facultatif (p. ex. avant la grande relecture)', when: 'Date', size: 'Taille', auto: 'automatique',
+    restore: 'Restaurer', confirm: 'Le projet actuel sera remplacé (il est d’abord sauvegardé).', reveal: 'Ouvrir le dossier', none: 'Aucune sauvegarde.',
+  },
+  merge: {
+    title: 'Fusionner le travail d’un autre rédacteur', hint: 'Enregistrez une copie du projet pour un autre rédacteur (Fichier ← Enregistrer une copie…) ; quand il vous la renvoie, choisissez-la ici : ses ajouts, modifications et suppressions sont listés et les conflits vous sont soumis.',
+    pick: 'Choisir la copie…', apply: 'Appliquer la fusion', same: 'C’est le projet ouvert.', related: 'Copie de ce projet', unrelated: 'Autre projet : les entrées sont rapprochées par leur mot-vedette.',
+    unchanged: '({{n}} entrées inchangées)', nothing: 'Rien de nouveau dans cette copie.', done: 'Fusion faite : {{n}} entrées modifiées. Annulable.', all: 'Tout :',
+    kinds: { conflict: 'Conflits : modifiées des deux côtés ({{n}})', duplicate: 'Mots déjà présents ({{n}})', added: 'Nouvelles entrées ({{n}})', updated: 'Modifiées ({{n}})', deleted: 'Supprimées ({{n}})', restored: 'Restaurées ({{n}})' },
+    res: { mine: 'Garder la mienne', theirs: 'Prendre la sienne', both: 'Fusionner les sens', skip: 'Ignorer' },
+    mine: 'Chez moi :', theirs: 'Chez lui :', deletedMark: '(supprimée)', undoLabel: 'Fusion de « {{title}} »', exported: 'Copie enregistrée : {{path}}\nL’afficher dans le dossier ?',
+  },
+  common: { ok: 'OK', cancel: 'Annuler', yes: 'Oui', no: 'Non', close: 'Fermer', delete: 'Supprimer', save: 'Enregistrer', },
 };
 export default fr;

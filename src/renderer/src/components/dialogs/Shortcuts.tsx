@@ -14,6 +14,8 @@ export const ACTION_LABEL: Record<ActionId, string> = {
   layout: 'menu.layout', frontMatter: 'menu.frontMatter', bookPreview: 'menu.bookPreview', exportBook: 'menu.export',
   fonts: 'menu.fonts', templates: 'menu.templates', cover: 'menu.cover',
   importData: 'menu.import', replace: 'menu.replace', bulkField: 'menu.bulkField',
+  aiBatch: 'menu.aiBatch', aiReview: 'menu.aiReview', aiSettings: 'menu.aiSettings', history: 'menu.history',
+  backups: 'menu.backups', shareExport: 'menu.shareExport', mergeWork: 'menu.mergeWork',
 };
 
 export function ShortcutsDialog() {

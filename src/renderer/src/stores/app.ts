@@ -22,7 +22,8 @@ export interface Command { entryId: string; before: EntryDoc | null; after: Entr
 
 export type Dialog = null | 'newProject' | 'settings' | 'quality' | 'stats' | 'shortcuts' | 'about'
   | 'layout' | 'frontMatter' | 'export' | 'book' | 'fonts' | 'templates' | 'cover'
-  | 'import' | 'replace' | 'bulkField';
+  | 'import' | 'replace' | 'bulkField'
+  | 'aiSettings' | 'aiBatch' | 'aiReview' | 'history' | 'backups' | 'merge';
 
 const AUTOSAVE_MS = 600;
 let timer: ReturnType<typeof setTimeout> | null = null;

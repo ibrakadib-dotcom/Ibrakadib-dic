@@ -12,6 +12,13 @@ import type { FontFaceInfo } from './fonts/registry';
 import type { UserTemplate } from './types';
 import type { ImportSource } from './import/readers';
 import type { CommitRequest, CommitResult, EntryChange } from './import/mapping';
+import type { AiTask, Change, Proposal } from './ai/tasks';
+import type { AiBatchProgress, AiFailure, AiRunOptions, AiSettings, AiSettingsInput, AiSuggestion } from './ai/settings';
+import type { MergeItem, MergePlan } from './merge';
+import type { EntryVersion } from './types';
+
+/** A backup copy of the project in the user's data folder. */
+export interface BackupInfo { file: string; ts: string; label: string; size: number }
 
 export interface RecentProject { path: string; title: string; openedAt: string }
 
@@ -72,6 +79,36 @@ export interface LexApi {
   'import:open': (path?: string) => Promise<ImportSource | { error: string; code: string } | null>;
   'import:commit': (req: CommitRequest) => Promise<{ result: CommitResult; info: ProjectInfo }>;
 
+  // AI (keys stay in the main process)
+  'ai:settings': () => Promise<AiSettings>;
+  'ai:saveSettings': (s: AiSettingsInput) => Promise<AiSettings>;
+  /** Check the key/connection and list the models offered. */
+  'ai:test': () => Promise<{ ok: true; models: string[] } | AiFailure>;
+  /** One task on the entry being edited; nothing is saved. */
+  'ai:run': (task: AiTask, doc: EntryDoc, opts: AiRunOptions) => Promise<Proposal | AiFailure>;
+  /** A task over many entries; answers are stored as pending suggestions. Progress arrives as 'ai-progress' events. */
+  'ai:batch': (task: AiTask, ids: string[], opts: AiRunOptions) => Promise<AiBatchProgress>;
+  'ai:cancel': () => Promise<void>;
+  'ai:suggestions': () => Promise<AiSuggestion[]>;
+  /** Accept (changes kept) or reject (null) stored suggestions. */
+  'ai:resolve': (items: { id: string; changes: Change[] | null }[]) => Promise<EntryChange[]>;
+  /** Link new relations of an entry to existing entries with the same headword. */
+  'ai:link': (doc: EntryDoc) => Promise<EntryDoc>;
+
+  // history, backups, sharing
+  'history:entry': (id: string) => Promise<EntryVersion[]>;
+  'history:deleted': () => Promise<{ id: string; headword: string; deletedAt: string }[]>;
+  'backup:list': () => Promise<BackupInfo[]>;
+  'backup:now': (label: string) => Promise<BackupInfo>;
+  /** Replace the project with a backup (the current state is backed up first). */
+  'backup:restore': (file: string) => Promise<ProjectInfo>;
+  'backup:reveal': () => Promise<void>;
+  /** Save a copy for another editor; returns its path. */
+  'share:export': () => Promise<string | null>;
+  /** Pick another copy and compare it with this project (path given in tests). */
+  'share:open': (path?: string) => Promise<(MergePlan & { file: string; title: string }) | { error: string } | null>;
+  'share:apply': (items: MergeItem[]) => Promise<{ changes: EntryChange[]; info: ProjectInfo }>;
+
   /** Used by the hidden print window only. */
   'print:job': () => Promise<PrintJob | null>;
   'print:progress': (done: number, total: number) => Promise<void>;
@@ -91,6 +128,7 @@ export type LexChannel = keyof LexApi;
 export type LexEvent =
   | { type: 'menu'; command: string }
   | { type: 'project-opened'; info: ProjectInfo }
+  | { type: 'ai-progress'; progress: AiBatchProgress }
   | { type: 'export-progress'; done: number; total: number; stage: 'layout' | 'pdf' | 'docx' };
 
 export interface LexBridge {

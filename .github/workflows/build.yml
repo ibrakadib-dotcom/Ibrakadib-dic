@@ -26,6 +26,8 @@ jobs:
         run: xvfb-run -a node tests/e2e/design.mjs
       - name: E2E import, bulk edit and table/ePub export
         run: xvfb-run -a node tests/e2e/import.mjs
+      - name: AI (offline mock), history, backups, share & merge, stats
+        run: xvfb-run -a node tests/e2e/pro.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: e2e-screenshots, path: tests/e2e/screenshots }

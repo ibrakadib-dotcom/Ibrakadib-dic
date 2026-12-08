@@ -58,6 +58,7 @@ export const Toolbar = forwardRef<HTMLInputElement>(function Toolbar(_props, sea
       <select className="input" value={query.status} aria-label={t('editor.statusLabel')} onChange={(e) => void setQuery({ status: e.target.value as SearchQuery['status'] })}>
         <option value="all">{t('toolbar.allStatuses')}</option>
         {ENTRY_STATUSES.map((s) => <option key={s} value={s}>{t(`status.${s}`)}</option>)}
+        <option value="ai">✦ {t('ai.filter')}</option>
       </select>
       <select className="input" value={info.settings.sortMode} aria-label="sort" onChange={(e) => void changeSort(e.target.value as 'alphabetical' | 'root')}>
         <option value="alphabetical">{t('toolbar.sort.alphabetical')}</option>

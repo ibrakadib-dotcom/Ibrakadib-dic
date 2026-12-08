@@ -22,6 +22,10 @@ import type { FontFaceInfo } from '@shared/fonts/registry';
 import { FontError } from '@shared/fonts/sfnt';
 import { ImportError } from '@shared/import/readers';
 import { applyVersions, commitImport, readSource } from './import';
+import { getAiSettings, saveAiSettings } from './ai/config';
+import { cancelBatch, linkRelations, resolveSuggestions, runBatch, runOne, testConnection } from './ai/service';
+import { backupDir, backupIfChanged, backupNow, listBackups, restoreFile, BACKUP_EVERY_MS } from './backup';
+import { applyMerge, exportForSharing, openForMerge } from './share';
 
 let project: Project | null = null;
 
@@ -65,13 +69,15 @@ const FILTERS = [{ name: 'Lexicon Studio', extensions: ['lexproj'] }];
 /** Open a project file, closing the current one. */
 export function openProjectAt(path: string): ProjectInfo {
   const next = Project.open(path);
-  project?.close();
+  closeProject();
   project = next;
+  try { backupIfChanged(next); } catch { /* backups never block opening */ }
   pushRecent(path, next.settings.title || basename(path, '.lexproj'));
   return info(next);
 }
 
 export function closeProject(): void {
+  if (project) try { backupIfChanged(project); } catch { /* never block closing */ }
   project?.close();
   project = null;
 }
@@ -280,10 +286,62 @@ const handlers: Handlers = {
   'print:progress': (_w, done, total) => reportProgress(callerId, done, total),
   'print:done': (_w, result) => reportDone(callerId, result),
 
+  'ai:settings': () => getAiSettings(),
+  'ai:saveSettings': (_w, s) => saveAiSettings(s),
+  'ai:test': () => testConnection(),
+  'ai:run': (_w, task, doc, opts) => runOne(need(), task, doc, opts),
+  'ai:batch': (win, task, ids, opts) => runBatch(need(), task, ids, opts, (progress) => sendTo(win, { type: 'ai-progress', progress })),
+  'ai:cancel': () => cancelBatch(),
+  'ai:suggestions': () => need().listSuggestions(),
+  'ai:resolve': (_w, items) => resolveSuggestions(need(), items),
+  'ai:link': (_w, doc) => linkRelations(need(), doc),
+
+  'history:entry': (_w, id) => need().entryHistory(id),
+  'history:deleted': () => need().deletedEntries(),
+  'backup:list': () => listBackups(need()),
+  'backup:now': (_w, label) => backupNow(need(), label),
+  'backup:restore': (_w, file) => {
+    const p = need();
+    const path = p.path;
+    backupNow(p, 'before restore');
+    closeProject();
+    restoreFile(file, path);
+    return openProjectAt(path);
+  },
+  'backup:reveal': () => { void shell.openPath(backupDir(need())); },
+  'share:export': async (win) => {
+    const p = need();
+    const opts = { title: 'Copy for another editor', defaultPath: `${basename(p.path, '.lexproj')} - copy.lexproj`, filters: FILTERS };
+    const r = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts);
+    if (r.canceled || !r.filePath) return null;
+    const file = r.filePath.endsWith('.lexproj') ? r.filePath : `${r.filePath}.lexproj`;
+    if (file === p.path) return null;
+    exportForSharing(p, file);
+    return file;
+  },
+  'share:open': async (win, path) => {
+    const p = need();
+    if (!path) {
+      const opts = { properties: ['openFile' as const], filters: FILTERS };
+      const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
+      if (r.canceled || !r.filePaths[0]) return null;
+      path = r.filePaths[0];
+    }
+    if (path === p.path) return { error: 'same' };
+    try { return openForMerge(p, path); } catch (e) { return { error: (e as Error).message }; }
+  },
+  'share:apply': (_w, items) => {
+    const changes = applyMerge(need(), items);
+    return { changes, info: info(need()) };
+  },
+
   'app:setTitle': (win, title) => { win?.setTitle(title); },
   'app:closeReady': (win) => { closeReady(win); },
   'app:reveal': (_w, path) => { shell.showItemInFolder(path); },
 };
+
+/** Periodic backup of the open project (only when it changed). */
+setInterval(() => { if (project) try { backupIfChanged(project); } catch { /* disk full, etc.: try again next time */ } }, BACKUP_EVERY_MS).unref();
 
 export function registerIpc(): void {
   for (const [channel, fn] of Object.entries(handlers)) {

@@ -11,7 +11,10 @@ import { BUILTIN_FIELDS, defaultSettings } from './defaults';
 import {
   newId, type EntryDoc, type EntryImage, type MediaInfo, type EntryStatus, type EntrySummary, type Example, type FieldDef,
   type ProjectSettings, type ProjectStats, type QualityIssue, type RelationType, type SearchQuery, type Sense, type UserTemplate,
+  type EntryVersion,
 } from '@shared/types';
+import type { AiTask, Proposal } from '@shared/ai/tasks';
+import type { AiSuggestion } from '@shared/ai/settings';
 import { entryChapter, entrySortKey, isRtlLanguage, searchNormalize, type CollationSettings } from '@shared/lang/sortKey';
 import { normalizeRoot } from '@shared/lang/arabic/root';
 import { mergeFrontMatter, mergeLayout, type FrontMatter, type LayoutSettings } from '@shared/layout/settings';
@@ -398,8 +401,9 @@ export class Project {
   /** Ids of matching entries, in dictionary order. An empty text matches everything. */
   search(q: SearchQuery): string[] {
     const text = searchNormalize(q.text);
-    const statusSql = q.status === 'all' ? '' : 'AND e.status = :status';
-    const params: Record<string, SQLInputValue> = q.status === 'all' ? {} : { status: q.status };
+    // 'ai' = entries carrying the AI flag (AI suggestions accepted but not yet reviewed by a person).
+    const statusSql = q.status === 'all' ? '' : q.status === 'ai' ? 'AND e.ai_flag = 1' : 'AND e.status = :status';
+    const params: Record<string, SQLInputValue> = q.status === 'all' || q.status === 'ai' ? {} : { status: q.status };
     const order = 'ORDER BY e.sort_key, COALESCE(e.homonym_no, 0)';
 
     if (!text) {
@@ -632,6 +636,86 @@ export class Project {
 
   deleteTemplate(id: string): void { this.db.prepare('DELETE FROM user_templates WHERE id = ?').run(id); }
 
+  // ───────────────────────── AI suggestions ─────────────────────────
+
+  /** Store a suggestion for later review; `base` is the entry's updatedAt when it was made. */
+  addSuggestion(entryId: string, proposal: Proposal, provider: string, model: string, base: string): string {
+    const id = newId();
+    this.db.prepare(`INSERT INTO ai_suggestions (id, entry_id, task, target, proposal, provider, model, state, created_at)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)`).run(id, entryId, proposal.task, base, JSON.stringify(proposal), provider, model, now());
+    return id;
+  }
+
+  listSuggestions(): AiSuggestion[] {
+    return (this.db.prepare(`SELECT s.*, e.headword, e.updated_at AS entry_updated FROM ai_suggestions s
+                             JOIN entries e ON e.id = s.entry_id AND e.deleted_at IS NULL
+                             WHERE s.state = 'pending' ORDER BY e.sort_key, s.created_at`).all() as Row[])
+      .map((r) => ({
+        id: String(r.id), entryId: String(r.entry_id), headword: String(r.headword), task: String(r.task) as AiTask,
+        proposal: JSON.parse(String(r.proposal)) as Proposal, provider: String(r.provider ?? ''), model: String(r.model ?? ''),
+        createdAt: String(r.created_at), stale: String(r.entry_updated) !== String(r.target),
+      }));
+  }
+
+  getSuggestion(id: string): AiSuggestion | null {
+    return this.listSuggestions().find((s) => s.id === id) ?? null;
+  }
+
+  setSuggestionState(id: string, state: 'accepted' | 'rejected' | 'edited'): void {
+    this.db.prepare('UPDATE ai_suggestions SET state = ? WHERE id = ?').run(state, id);
+  }
+
+  pendingSuggestionCount(): number {
+    return Number((this.db.prepare(`SELECT COUNT(*) AS n FROM ai_suggestions s JOIN entries e ON e.id = s.entry_id AND e.deleted_at IS NULL
+                                    WHERE s.state = 'pending'`).get() as Row).n);
+  }
+
+  // ───────────────────────── backups & sharing ─────────────────────────
+
+  /** A consistent copy of the whole project file (works while it is open). */
+  backupTo(file: string): void {
+    this.db.prepare('VACUUM INTO ?').run(file);
+  }
+
+  /** Highest change-log id: tells whether anything changed since the last backup. */
+  lastChangeId(): number {
+    return Number((this.db.prepare('SELECT COALESCE(MAX(id), 0) AS n FROM change_log').get() as Row).n);
+  }
+
+  /** Stable identity of this project, kept by its shared copies. */
+  get uid(): string {
+    let uid = this.metaJson<string>('uid');
+    if (!uid) { uid = newId(); this.setMetaJson('uid', uid); }
+    return uid;
+  }
+
+  /** Where this file came from, if it is a shared copy: the source project and the moment of sharing. */
+  get syncFrom(): { uid: string; ts: string } | null { return this.metaJson<{ uid: string; ts: string }>('sync_from'); }
+  set syncFrom(v: { uid: string; ts: string } | null) { this.setMetaJson('sync_from', v); }
+
+  /** Every entry including deleted ones, for merging. */
+  allEntriesForMerge(): { doc: EntryDoc; deleted: boolean }[] {
+    return (this.db.prepare('SELECT id, deleted_at FROM entries').all() as Row[])
+      .map((r) => ({ doc: this.getEntry(String(r.id), true)!, deleted: r.deleted_at !== null }))
+      .filter((x) => x.doc);
+  }
+
+  // ───────────────────────── history ─────────────────────────
+
+  /** Saved versions of one entry, newest first (from the change log). */
+  entryHistory(id: string, limit = 200): EntryVersion[] {
+    return (this.db.prepare(`SELECT id, ts, author, op, after FROM change_log WHERE table_name = 'entries' AND row_id = ?
+                             ORDER BY id DESC LIMIT ?`).all(id, limit) as Row[])
+      .map((r) => ({ id: Number(r.id), ts: String(r.ts), author: r.author ? String(r.author) : '', op: String(r.op) as EntryVersion['op'],
+        doc: r.after ? JSON.parse(String(r.after)) as EntryDoc : null }));
+  }
+
+  /** Deleted entries (recycle bin), most recently deleted first. */
+  deletedEntries(): { id: string; headword: string; deletedAt: string }[] {
+    return (this.db.prepare('SELECT id, headword, deleted_at FROM entries WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC').all() as Row[])
+      .map((r) => ({ id: String(r.id), headword: String(r.headword), deletedAt: String(r.deleted_at) }));
+  }
+
   // ───────────────────────── quality & stats ─────────────────────────
 
   quality(): QualityIssue[] {
@@ -676,15 +760,49 @@ export class Project {
   }
 
   stats(): ProjectStats {
-    const byStatus = { draft: 0, review: 0, approved: 0 } as Record<EntryStatus, number>;
-    for (const r of this.db.prepare('SELECT status, COUNT(*) AS n FROM entries WHERE deleted_at IS NULL GROUP BY status').all() as Row[]) {
-      byStatus[r.status as EntryStatus] = Number(r.n);
+    const zero = (): Record<EntryStatus, number> => ({ draft: 0, review: 0, approved: 0 });
+    const byStatus = zero();
+    const chapters = new Map<string, { chapter: string; count: number; byStatus: Record<EntryStatus, number>; k: string }>();
+    for (const r of this.db.prepare(`SELECT chapter, status, COUNT(*) AS n, MIN(sort_key) AS k FROM entries WHERE deleted_at IS NULL
+                                     GROUP BY chapter, status`).all() as Row[]) {
+      const st = r.status as EntryStatus;
+      const n = Number(r.n);
+      byStatus[st] += n;
+      const c = chapters.get(String(r.chapter)) ?? { chapter: String(r.chapter), count: 0, byStatus: zero(), k: String(r.k) };
+      c.count += n; c.byStatus[st] += n; if (String(r.k) < c.k) c.k = String(r.k);
+      chapters.set(c.chapter, c);
     }
-    const byChapter = (this.db.prepare(`SELECT chapter, COUNT(*) AS n, MIN(sort_key) AS k FROM entries WHERE deleted_at IS NULL
-                                        GROUP BY chapter ORDER BY k`).all() as Row[])
-      .map((r) => ({ chapter: String(r.chapter), count: Number(r.n) }));
-    return { total: byStatus.draft + byStatus.review + byStatus.approved, byStatus, byChapter };
+    const byChapter = [...chapters.values()].sort((a, b) => (a.k < b.k ? -1 : 1)).map(({ k: _k, ...c }) => c);
+
+    const live = 'JOIN entries e ON e.id = s.entry_id AND e.deleted_at IS NULL';
+    const senses = Number((this.db.prepare(`SELECT COUNT(*) AS n FROM senses s ${live}`).get() as Row).n);
+    const translated: Record<string, number> = {};
+    for (const r of this.db.prepare(`SELECT t.lang, COUNT(DISTINCT t.sense_id) AS n FROM translations t JOIN senses s ON s.id = t.sense_id ${live}
+                                     WHERE t.text <> '' GROUP BY t.lang`).all() as Row[]) translated[String(r.lang)] = Number(r.n);
+    for (const l of this.settings.languages) if (l.role === 'target' && !(l.code in translated)) translated[l.code] = 0;
+
+    const domains = new Map<string, number>();
+    let withDomain = 0;
+    for (const r of this.db.prepare(`SELECT v.value FROM field_values v JOIN entries e ON e.id = v.entry_id AND e.deleted_at IS NULL
+                                     WHERE v.field_key = 'domain' AND v.value <> '' AND v.value <> '[]'`).all() as Row[]) {
+      let codes: string[] = [];
+      try { const v = JSON.parse(String(r.value)) as unknown; codes = Array.isArray(v) ? v.map(String) : [String(v)]; } catch { codes = [String(r.value)]; }
+      if (codes.length) withDomain++;
+      for (const c of codes) domains.set(c, (domains.get(c) ?? 0) + 1);
+    }
+    const byDomain = [...domains].map(([domain, count]) => ({ domain, count })).sort((a, b) => b.count - a.count);
+    if (senses > withDomain) byDomain.push({ domain: '', count: senses - withDomain });
+
+    const aiFlagged = Number((this.db.prepare('SELECT COUNT(*) AS n FROM entries WHERE deleted_at IS NULL AND ai_flag = 1').get() as Row).n);
+    const since = new Date(Date.now() - 30 * 86400_000).toISOString();
+    const activity = (this.db.prepare(`SELECT substr(ts, 1, 10) AS day, COUNT(DISTINCT row_id) AS n FROM change_log WHERE ts >= ?
+                                       GROUP BY day ORDER BY day`).all(since) as Row[]).map((r) => ({ day: String(r.day), count: Number(r.n) }));
+    return {
+      total: byStatus.draft + byStatus.review + byStatus.approved, byStatus, byChapter, byDomain, senses, translated,
+      aiFlagged, aiPending: this.pendingSuggestionCount(), activity,
+    };
   }
+
 }
 
 function imageFromRow(r: Row): EntryImage {

@@ -4,6 +4,7 @@ import { CONTENT_STRINGS } from '@shared/i18n/content';
 const en: Strings = {
   app: { name: 'Lexicon Studio', tagline: 'Write, typeset and publish bilingual and trilingual dictionaries' },
   menu: {
+    shareExport: 'Save a copy for another editor…', mergeWork: 'Merge work from a copy…', backups: 'Backups…', history: 'Entry history…', aiBatch: 'AI on many entries…', aiReview: 'Review AI suggestions…', aiSettings: 'AI settings…',
     import: 'Import from Excel, CSV or Word…', replace: 'Find and Replace…', bulkField: 'Edit a Field in Many Entries…',
     fonts: 'Fonts…', templates: 'Layout Templates…', cover: 'Cover…',
     book: 'Book', layout: 'Page Layout…', frontMatter: 'Front Matter & Indexes…', bookPreview: 'Book Preview', export: 'Export…',
@@ -66,7 +67,7 @@ const en: Strings = {
     kinds: { duplicate: 'Duplicate entry', 'broken-reference': 'Broken reference', 'missing-translation': 'Missing translation', 'empty-sense': 'Entry without senses', 'missing-root': 'Missing root' },
     refresh: 'Refresh',
   },
-  stats: { title: 'Statistics', total: 'Total entries', progress: 'Progress (approved)', byChapter: 'Entries by letter', byStatus: 'By status' },
+  stats: { title: 'Statistics', total: 'Total entries', progress: 'Progress (approved)', byChapter: 'Entries by letter', byStatus: 'By status', senses: 'Senses', aiFlagged: 'To review', aiPending: 'Pending suggestions', translated: 'Senses translated, by language', byDomain: 'Senses by domain', noDomain: 'No domain', activity: 'Activity over the last 30 days (entries changed)', },
   shortcuts: {
     title: 'Keyboard shortcuts', press: 'Press the new shortcut…', reset: 'Restore defaults', change: 'Change', conflict: 'Used by: {{a}}',
   },
@@ -305,6 +306,58 @@ const en: Strings = {
     willChange: '{{n}} entries will change',
     applied: '{{n}} entries changed. You can undo in one step.',
   },
-  common: { ok: 'OK', cancel: 'Cancel', yes: 'Yes', no: 'No', close: 'Close', delete: 'Delete' },
+  ai: {
+    panel: 'AI assistant', filter: 'Unreviewed AI suggestions', flagged: 'This entry contains an AI suggestion that no one has reviewed yet.', markReviewed: 'Reviewed',
+    tasks: { translate: 'Suggest translation', definition: 'Short definition', examples: 'Contextual examples', synonyms: 'Synonyms & antonyms', morphology: 'Root & pattern', pronunciation: 'Pronunciation', diacritize: 'Add diacritics', review: 'Review entry' },
+    sense: 'Sense {{n}}', translationIn: 'Translation ({{lang}})', exampleN: 'Example {{n}}', newExample: 'New example',
+    newRel: { synonym: 'New synonym', antonym: 'New antonym', see: 'New cross-reference', compare: 'New “compare”' },
+    accept: 'Accept selected ({{n}})', acceptShort: 'Accept', reject: 'Reject', nothing: 'Nothing to suggest: the entry is complete for this task.', reviewClean: 'No problems found in this entry.',
+    reviewHint: 'Nothing is written to the dictionary unless you accept it; the entry stays marked ✦ until reviewed.', openSettings: 'Settings…', undoLabel: 'Accept AI suggestions',
+    providers: { claude: 'Claude', openai: 'OpenAI', ollama: 'Ollama (local)' },
+    errors: {
+      noKey: 'No API key entered.', noModel: 'No model selected, or it is not available.', auth: 'The key is invalid or not allowed.', rate: 'Rate limit reached; try again shortly.',
+      network: 'Could not reach the service.', refused: 'The model declined this request.', truncated: 'The answer was cut off.', badAnswer: 'The answer came in an unexpected format.',
+      request: 'The service rejected the request.', api: 'AI service error.', cancelled: 'Cancelled.',
+    },
+    settings: {
+      title: 'AI settings', provider: 'Provider', key: 'API key', keySaved: '•••••••• (saved)', removeKey: 'Remove key',
+      keychain: 'The key is stored encrypted in the system keychain, never in the project file.', noKeychain: 'No keychain on this system: the key is kept in memory until the app closes.',
+      ollamaUrl: 'Ollama address', model: 'Model', pickModel: 'Type the model name, or click “Test connection” to list the available models.',
+      effort: 'Thinking depth', efforts: { low: 'Fast', medium: 'Balanced', high: 'Thorough' },
+      test: 'Test connection', testOk: 'Connected ({{n}} models available).',
+      about: {
+        claude: 'Claude models by Anthropic. Create a key at console.anthropic.com. Default: Claude Opus 5.5.',
+        openai: 'OpenAI models. Create a key at platform.openai.com and choose the model.',
+        ollama: 'A model running on your computer, offline. Install Ollama (ollama.com), then a model (e.g. ollama pull qwen3:8b).',
+      },
+      privacy: 'The assistant sends the text of the entry concerned to the chosen provider, only when you ask.', privacyLocal: 'With Ollama, everything stays on your computer.',
+    },
+    batch: {
+      title: 'AI on many entries', run: 'Run', review: 'Review ({{n}})', task: 'Task', langs: 'Languages', overwrite: 'Also replace existing values',
+      start: 'Run on {{n}} entries', cancel: 'Stop', hint: 'Provider: {{provider}}. Entries that are already complete are not sent. Results are stored as suggestions to review; nothing is written to the dictionary.',
+      progress: '{{done}} / {{total}} — {{s}} suggestions', skipped: '{{n}} complete entries skipped', errors: '{{n}} errors:', finished: 'Done.', cancelled: 'Stopped.', goReview: 'Review suggestions',
+      empty: 'No suggestions waiting for review.', paged: 'Showing the first {{n}} of {{total}}; the rest appear once these are handled.', stale: 'Entry changed since',
+      acceptShown: 'Accept selected shown ({{n}})', rejectShown: 'Reject shown',
+    },
+  },
+  history: {
+    title: 'History', entry: 'Versions of “{{h}}”', deleted: 'Deleted ({{n}})', current: 'Current version', pick: 'Pick a version to see it.',
+    restore: 'Restore a version', restoreThis: 'Restore this version', undelete: 'Restore', binEmpty: 'No deleted entries.',
+    ops: { insert: 'Created', update: 'Edited', delete: 'Deleted', restore: 'Restored' }, authors: { ai: 'AI', import: 'import', merge: 'merge' },
+  },
+  backups: {
+    title: 'Backups', hint: 'A copy is saved every ten minutes when the project changed, and when it is closed, in the app’s data folder. The latest 30 automatic copies are kept; named copies are never removed.',
+    now: 'Back up now', label: 'Name', labelPlaceholder: 'Optional name (e.g. before the big review)', when: 'Date', size: 'Size', auto: 'automatic',
+    restore: 'Restore', confirm: 'The current project will be replaced (it is backed up first).', reveal: 'Open folder', none: 'No backups yet.',
+  },
+  merge: {
+    title: 'Merge another editor’s work', hint: 'Save a copy of the project for another editor (File → Save a copy for another editor); when it comes back, pick it here: their additions, edits and deletions are listed, and conflicts are yours to decide.',
+    pick: 'Choose the copy…', apply: 'Apply merge', same: 'That is the open project itself.', related: 'A copy of this project', unrelated: 'A different project: entries are matched by headword.',
+    unchanged: '({{n}} entries unchanged)', nothing: 'Nothing new in this copy.', done: 'Merged: {{n}} entries changed. You can undo it.', all: 'All:',
+    kinds: { conflict: 'Conflicts: changed on both sides ({{n}})', duplicate: 'Words you already have ({{n}})', added: 'New entries ({{n}})', updated: 'Edited ({{n}})', deleted: 'Deleted ({{n}})', restored: 'Restored ({{n}})' },
+    res: { mine: 'Keep mine', theirs: 'Take theirs', both: 'Merge senses', skip: 'Skip' },
+    mine: 'Mine:', theirs: 'Theirs:', deletedMark: '(deleted)', undoLabel: 'Merge of “{{title}}”', exported: 'Copy saved: {{path}}\nShow it in its folder?',
+  },
+  common: { ok: 'OK', cancel: 'Cancel', yes: 'Yes', no: 'No', close: 'Close', delete: 'Delete', save: 'Save', },
 };
 export default en;

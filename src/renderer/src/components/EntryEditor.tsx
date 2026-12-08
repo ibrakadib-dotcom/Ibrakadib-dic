@@ -16,6 +16,7 @@ import { api } from '../lib/api';
 import { langName } from '../lib/labels';
 import { FieldInput, TextInput } from './inputs';
 import { ImagesCard } from './EntryImages';
+import { AiPanel } from './ai/AiPanel';
 
 const move = <T,>(arr: T[], i: number, d: number): T[] => {
   const j = i + d;
@@ -84,7 +85,10 @@ export function EntryEditor() {
             </button>
           ))}
         </div>
+        <button type="button" className="icon-btn history-btn" title={t('menu.history')} aria-label={t('menu.history')}
+          disabled={!baseline} onClick={() => useApp.getState().setDialog('history')}>🕘</button>
       </header>
+      <AiPanel />
       {!baseline && !doc.headword.trim() && <p className="hint">{t('editor.unsavedNew')}</p>}
 
       <section className="card">

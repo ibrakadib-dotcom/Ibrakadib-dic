@@ -170,7 +170,10 @@ describe('quality report and stats', () => {
     const s = p.stats();
     expect(s.total).toBe(3);
     expect(s.byStatus.approved).toBe(1);
-    expect(s.byChapter).toEqual([{ chapter: 'أ', count: 1 }, { chapter: 'ب', count: 2 }]);
+    expect(s.byChapter).toEqual([
+      { chapter: 'أ', count: 1, byStatus: { draft: 1, review: 0, approved: 0 } },
+      { chapter: 'ب', count: 2, byStatus: { draft: 1, review: 0, approved: 1 } },
+    ]);
   });
 });
 
