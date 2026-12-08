@@ -10,6 +10,8 @@ import type { ExportOptions, ExportResult, PrintJob, PrintResult } from './layou
 import type { CoverSettings } from './layout/cover';
 import type { FontFaceInfo } from './fonts/registry';
 import type { UserTemplate } from './types';
+import type { ImportSource } from './import/readers';
+import type { CommitRequest, CommitResult, EntryChange } from './import/mapping';
 
 export interface RecentProject { path: string; title: string; openedAt: string }
 
@@ -36,6 +38,10 @@ export interface LexApi {
   'entries:delete': (id: string) => Promise<void>;
   'entries:search': (q: SearchQuery) => Promise<string[]>;
   'entries:loadAll': (ids: string[] | null) => Promise<EntryDoc[]>;
+  /** Write several entry versions at once (null = delete): undo/redo of imports and bulk edits. */
+  'entries:applyMany': (items: { id: string; doc: EntryDoc | null }[]) => Promise<void>;
+  /** Save many edited entries in one transaction; returns the changes for undo. */
+  'entries:saveMany': (docs: EntryDoc[]) => Promise<EntryChange[]>;
   'entries:suggestTargets': (text: string) => Promise<{ id: string; headword: string; homonymNo: number | null }[]>;
 
   // media (images stored inside the project file)
@@ -54,9 +60,18 @@ export interface LexApi {
   'templates:list': (kind: 'interior' | 'cover') => Promise<UserTemplate[]>;
   'templates:save': (t: Omit<UserTemplate, 'id'> & { id?: string }) => Promise<UserTemplate>;
   'templates:delete': (id: string) => Promise<void>;
+  /** Save a user template to a .lextemplate file. */
+  'templates:export': (id: string) => Promise<string | null>;
+  /** Load .lextemplate files into the project; returns the imported templates and per-file errors. */
+  'templates:import': (kind: 'interior' | 'cover') => Promise<{ added: UserTemplate[]; errors: string[] }>;
 
   // export
   'export:run': (opts: ExportOptions) => Promise<ExportResult | null>;
+  // import
+  /** Pick and read a CSV / Excel / Word file (path given in tests). */
+  'import:open': (path?: string) => Promise<ImportSource | { error: string; code: string } | null>;
+  'import:commit': (req: CommitRequest) => Promise<{ result: CommitResult; info: ProjectInfo }>;
+
   /** Used by the hidden print window only. */
   'print:job': () => Promise<PrintJob | null>;
   'print:progress': (done: number, total: number) => Promise<void>;

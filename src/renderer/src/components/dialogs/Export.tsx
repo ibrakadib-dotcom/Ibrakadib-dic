@@ -40,6 +40,7 @@ export function ExportDialog() {
   };
 
   const allChapters = o.chapters.length === 0;
+  const table = o.format === 'xlsx' || o.format === 'csv';
   const toggleChapter = (c: string, on: boolean) => {
     const cur = allChapters ? chapters : o.chapters;
     const next = on ? [...cur, c] : cur.filter((x) => x !== c);
@@ -50,7 +51,7 @@ export function ExportDialog() {
     <Modal title={t('export.title')} onClose={close}
       footer={<>
         {error && <span className="err">{error}</span>}
-        {done && <span className="ok">{t('export.done', { n: done.pages })}
+        {done && <span className="ok">{t(done.format === 'pdf' || done.format === 'cover' ? 'export.done' : 'export.doneEntries', { n: done.pages })}
           <button type="button" className="btn small" onClick={() => void api('app:reveal', done.path)}>{t('export.reveal')}</button></span>}
         <span className="spacer" />
         <button type="button" className="btn" onClick={close} disabled={busy}>{t('common.close')}</button>
@@ -60,7 +61,7 @@ export function ExportDialog() {
       </>}>
       <div className="form">
         <div className="seg big" role="radiogroup">
-          {(['pdf', 'docx', 'cover'] as ExportFormat[]).map((f) => (
+          {(['pdf', 'docx', 'epub', 'xlsx', 'csv', 'cover'] as ExportFormat[]).map((f) => (
             <button key={f} type="button" role="radio" aria-checked={o.format === f} className={o.format === f ? 'on' : ''} onClick={() => set('format', f)}>
               {t(`export.${f}`)}
             </button>
@@ -71,8 +72,10 @@ export function ExportDialog() {
         {o.format !== 'cover' && (<>
         <fieldset>
           <legend>{t('export.content')}</legend>
+          {!table && <>
           <label className="check"><input type="checkbox" checked={o.includeFrontMatter} onChange={(e) => set('includeFrontMatter', e.target.checked)} /> {t('book.frontMatter')}</label>
           <label className="check"><input type="checkbox" checked={o.includeIndexes} onChange={(e) => set('includeIndexes', e.target.checked)} /> {t('book.indexes')}</label>
+          </>}
           <label className="check"><input type="checkbox" checked={o.approvedOnly} onChange={(e) => set('approvedOnly', e.target.checked)} /> {t('export.approvedOnly')}</label>
         </fieldset>
 
@@ -89,7 +92,7 @@ export function ExportDialog() {
         </fieldset>
 
         </>)}
-        {o.format !== 'docx' && (
+        {(o.format === 'pdf' || o.format === 'cover') && (
           <fieldset>
             <legend>{t('layout.pdf')}</legend>
             <label className="check"><input type="checkbox" checked={o.cropMarks} onChange={(e) => set('cropMarks', e.target.checked)} /> {t('layout.cropMarks')}</label>

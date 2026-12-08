@@ -35,6 +35,7 @@ export function MenuBar({ runAction }: { runAction: (a: ActionId) => void }) {
       { sep: true, label: '' },
       { label: t('menu.projectSettings'), action: 'settings', disabled: !hasProject },
       { sep: true, label: '' },
+      { label: t('menu.import'), action: 'importData', disabled: !hasProject },
       { label: t('menu.export'), action: 'exportBook', disabled: !hasProject },
     ] },
     { label: t('menu.edit'), items: [
@@ -42,6 +43,8 @@ export function MenuBar({ runAction }: { runAction: (a: ActionId) => void }) {
       { label: t('menu.redo'), action: 'redo', disabled: !hasProject },
       { sep: true, label: '' },
       { label: t('menu.find'), action: 'find', disabled: !hasProject },
+      { label: t('menu.replace'), action: 'replace', disabled: !hasProject },
+      { label: t('menu.bulkField'), action: 'bulkField', disabled: !hasProject },
     ] },
     { label: t('menu.entry'), items: [
       { label: t('menu.newEntry'), action: 'newEntry', disabled: !hasProject },

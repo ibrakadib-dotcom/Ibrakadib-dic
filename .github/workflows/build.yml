@@ -24,6 +24,8 @@ jobs:
         run: xvfb-run -a node tests/e2e/layout.mjs
       - name: Fonts, templates & cover test
         run: xvfb-run -a node tests/e2e/design.mjs
+      - name: E2E import, bulk edit and table/ePub export
+        run: xvfb-run -a node tests/e2e/import.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: e2e-screenshots, path: tests/e2e/screenshots }

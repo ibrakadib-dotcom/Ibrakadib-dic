@@ -22,6 +22,7 @@ export function TemplatesDialog() {
   const info = useApp((s) => s.info)!;
   const close = () => useApp.getState().setDialog(null);
   const [keepPage, setKeepPage] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [user, setUser] = useState<UserTemplate[]>([]);
   const [sample, setSample] = useState<EntryDoc[] | null>(null);
   const lang = i18n.language as 'ar' | 'fr' | 'en';
@@ -48,29 +49,38 @@ export function TemplatesDialog() {
     setUser(await api('templates:list', 'interior'));
   };
 
+  const importFiles = async () => {
+    const r = await api('templates:import', 'interior');
+    setUser(await api('templates:list', 'interior'));
+    setNote(r.errors.length ? { ok: false, text: `${t('templates.importErrors')} ${r.errors.join(' · ')}` } : r.added.length ? { ok: true, text: t('templates.imported', { n: r.added.length }) } : null);
+  };
+
   return (
     <Modal wide title={t('templates.title')} onClose={close}
       footer={<>
         <label className="check"><input type="checkbox" checked={keepPage} onChange={(e) => setKeepPage(e.target.checked)} /> {t('templates.keepPage')}</label>
         <span className="spacer" />
+        <button type="button" className="btn" onClick={() => void importFiles()}>{t('templates.importFile')}</button>
         <SaveAsButton label={t('templates.saveCurrent')} onSave={saveCurrent} />
         <button type="button" className="btn primary" onClick={close}>{t('common.close')}</button>
       </>}>
       <p className="hint">{t('templates.hint')}</p>
+      {note && <p className={note.ok ? 'ok' : 'err'}>{note.text}</p>}
       <div className="tpl-grid">
         {cards.map((c) => (
           <TemplateCard key={c.id} card={c} sample={sample} info={info}
             onApply={() => void apply(c.layout)}
-            onDelete={c.user ? () => void api('templates:delete', c.user!.id).then(() => api('templates:list', 'interior')).then(setUser) : undefined} />
+            onDelete={c.user ? () => void api('templates:delete', c.user!.id).then(() => api('templates:list', 'interior')).then(setUser) : undefined}
+            onExport={c.user ? () => void api('templates:export', c.user!.id).then((p) => p && setNote({ ok: true, text: t('templates.exported', { path: p }) })) : undefined} />
         ))}
       </div>
     </Modal>
   );
 }
 
-function TemplateCard({ card, sample, info, onApply, onDelete }: {
+function TemplateCard({ card, sample, info, onApply, onDelete, onExport }: {
   card: Card; sample: EntryDoc[] | null; info: NonNullable<ReturnType<typeof useApp.getState>['info']>;
-  onApply: () => void; onDelete?: () => void;
+  onApply: () => void; onDelete?: () => void; onExport?: () => void;
 }) {
   const { t } = useTranslation();
   const input = useMemo((): PlanInput | null => sample && ({
@@ -88,6 +98,7 @@ function TemplateCard({ card, sample, info, onApply, onDelete }: {
       </div>
       <div className="tpl-actions">
         <button type="button" className="btn small primary" onClick={onApply}>{current ? '✓' : t('templates.apply')}</button>
+        {onExport && <button type="button" className="icon-btn" title={t('templates.exportFile')} aria-label={t('templates.exportFile')} onClick={onExport}>⤓</button>}
         {onDelete && <button type="button" className="icon-btn" title={t('common.delete')} onClick={onDelete}>✕</button>}
       </div>
     </div>

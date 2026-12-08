@@ -95,6 +95,8 @@ function buildNativeMenu(): void {
       { label: 'Open Project…', accelerator: 'Cmd+O', click: cmd('project.open') },
       { type: 'separator' },
       { label: 'New Entry', accelerator: 'Cmd+N', click: cmd('entry.new') },
+      { type: 'separator' },
+      { label: 'Import from Excel / CSV / Word…', click: cmd('file.import') },
     ] },
     // No accelerators here: the window handles the (customizable) shortcuts itself.
     { label: 'Book', submenu: [
@@ -107,7 +109,12 @@ function buildNativeMenu(): void {
       { label: 'Book Preview', click: cmd('book.preview') },
       { label: 'Export…', click: cmd('book.export') },
     ] },
-    { role: 'editMenu' },
+    { label: 'Edit', submenu: [
+      { role: 'undo' }, { role: 'redo' }, { type: 'separator' },
+      { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }, { type: 'separator' },
+      { label: 'Find and Replace…', click: cmd('edit.replace') },
+      { label: 'Edit a Field in Many Entries…', click: cmd('edit.bulkField') },
+    ] },
     { role: 'viewMenu' },
     { role: 'windowMenu' },
   ];

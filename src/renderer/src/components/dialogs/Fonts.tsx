@@ -23,6 +23,10 @@ export function FontsDialog() {
   const [sel, setSel] = useState<string>(info.layout.fonts.arabic);
   const [sample, setSample] = useState(`${SAMPLES.ar}\n${SAMPLES.latin}`);
   const [size, setSize] = useState(28);
+  // Side-by-side comparison with a second family, under shared spacing controls.
+  const [cmp, setCmp] = useState('');
+  const [lineHeight, setLineHeight] = useState(1.6);
+  const [tracking, setTracking] = useState(0);
   const [missing, setMissing] = useState<string[] | null>(null);
   const [errors, setErrors] = useState<{ file: string; code: string; message: string }[]>([]);
   const fam: FontFamily | undefined = families.find((f) => f.family === sel) ?? families[0];
@@ -87,14 +91,32 @@ export function FontsDialog() {
             <textarea className="input" dir="auto" rows={2} value={sample} onChange={(e) => setSample(e.target.value)} aria-label={t('fonts.sample')} />
             <label className="inline">{t('fonts.size')}
               <input type="range" min={10} max={72} value={size} onChange={(e) => setSize(Number(e.target.value))} /> <span className="muted">{size} px</span></label>
-            <div className="specimens">
-              {[{ w: 400, i: false, k: 'regular' }, { w: 700, i: false, k: 'bold' }, { w: 400, i: true, k: 'italic' }].map((v) => (
-                <div key={v.k} className="specimen">
-                  <span className="muted small">{t(`fonts.${v.k}`)}</span>
-                  <p dir="auto" style={{ fontFamily: `'${fam.family}', 'Last Resort'`, fontSize: size, fontWeight: v.w, fontStyle: v.i ? 'italic' : 'normal' }}>{sample}</p>
+            <div className="font-controls">
+              <label className="inline">{t('fonts.lineHeight')}
+                <input type="range" min={1} max={2.6} step={0.05} value={lineHeight} onChange={(e) => setLineHeight(Number(e.target.value))} /> <span className="muted">{lineHeight.toFixed(2)}</span></label>
+              <label className="inline">{t('fonts.tracking')}
+                <input type="range" min={-0.05} max={0.3} step={0.01} value={tracking} onChange={(e) => setTracking(Number(e.target.value))} /> <span className="muted">{tracking.toFixed(2)} em</span></label>
+              <label className="inline">{t('fonts.compareWith')}
+                <select className="input" value={cmp} onChange={(e) => setCmp(e.target.value)} aria-label={t('fonts.compareWith')}>
+                  <option value="">{t('fonts.noCompare')}</option>
+                  {families.filter((f) => f.family !== fam.family).map((f) => <option key={f.family} value={f.family}>{f.family}</option>)}
+                </select></label>
+            </div>
+            <div className={cmp ? 'specimens compare' : 'specimens'}>
+              {(cmp ? [fam.family, cmp] : [fam.family]).map((family) => (
+                <div key={family} className="specimen-col">
+                  {cmp && <h4 className="specimen-family" style={{ fontFamily: `'${family}'` }}>{family}</h4>}
+                  {[{ w: 400, i: false, k: 'regular' }, { w: 700, i: false, k: 'bold' }, { w: 400, i: true, k: 'italic' }].map((v) => (
+                    <div key={v.k} className="specimen">
+                      <span className="muted small">{t(`fonts.${v.k}`)}</span>
+                      <p dir="auto" style={{ fontFamily: `'${family}', 'Last Resort'`, fontSize: size, fontWeight: v.w, fontStyle: v.i ? 'italic' : 'normal',
+                        lineHeight, letterSpacing: tracking ? `${tracking}em` : undefined, whiteSpace: 'pre-wrap' }}>{sample}</p>
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>
+            {tracking !== 0 && fam.scripts.arabic && <p className="hint">{t('fonts.trackingArabic')}</p>}
             {missing !== null && (
               missing.length
                 ? <p className="warn-box">{t('fonts.missing', { n: missing.length })} <span className="missing-chars" dir="ltr">{missing.map((ch) => <code key={ch} title={`U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`}>{ch}</code>)}</span></p>

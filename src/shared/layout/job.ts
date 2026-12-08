@@ -4,8 +4,12 @@ import type { FrontMatter, LayoutSettings } from './settings';
 import type { CoverSettings } from './cover';
 import type { FontFaceInfo } from '../fonts/registry';
 
-/** 'cover' = the cover wrap (back, spine, front) as a one-page PDF. */
-export type ExportFormat = 'pdf' | 'docx' | 'cover';
+/**
+ * 'cover' = the cover wrap (back, spine, front) as a one-page PDF;
+ * 'xlsx' / 'csv' = the entries as a table (re-importable); 'epub' = e-book.
+ */
+export type ExportFormat = 'pdf' | 'docx' | 'cover' | 'xlsx' | 'csv' | 'epub';
+export const EXPORT_EXT: Record<ExportFormat, string> = { pdf: 'pdf', cover: 'pdf', docx: 'docx', xlsx: 'xlsx', csv: 'csv', epub: 'epub' };
 
 export interface ExportOptions {
   format: ExportFormat;

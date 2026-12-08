@@ -95,6 +95,10 @@ export function CoverDialog() {
         {msg && <span className={msg.ok ? 'ok' : 'err'}>{msg.text}
           {msg.path && <button type="button" className="btn small" onClick={() => void api('app:reveal', msg.path!)}>{t('export.reveal')}</button>}</span>}
         <span className="spacer" />
+        <button type="button" className="btn" onClick={() => void api('templates:import', 'cover').then(async (r) => {
+          setUserTpl(await api('templates:list', 'cover'));
+          if (r.errors.length) setMsg({ ok: false, text: `${t('templates.importErrors')} ${r.errors.join(' · ')}` });
+        })}>{t('templates.importFile')}</button>
         <SaveAsButton label={t('templates.saveAs')} onSave={saveAsTemplate} />
         <button type="button" className="btn" onClick={close} disabled={busy}>{t('common.close')}</button>
         <button type="button" className="btn" onClick={() => void save().then(close)} disabled={busy}>{t('settings.save')}</button>
@@ -123,6 +127,8 @@ export function CoverDialog() {
                       <CoverView cover={{ ...c, ...(u.data as Partial<CoverSettings>) }} page={info.layout.page} pages={pages} text={text} width={96} frontOnly />
                       <span>{u.name}</span>
                     </button>
+                    <button type="button" className="icon-btn exp" title={t('templates.exportFile')} aria-label={t('templates.exportFile')}
+                      onClick={() => void api('templates:export', u.id)}>⤓</button>
                     <button type="button" className="icon-btn del" title={t('common.delete')}
                       onClick={() => void api('templates:delete', u.id).then(() => api('templates:list', 'cover')).then(setUserTpl)}>✕</button>
                   </div>

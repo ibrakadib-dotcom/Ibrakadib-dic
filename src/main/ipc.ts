@@ -4,18 +4,24 @@
  */
 import { BrowserWindow, dialog, ipcMain, nativeImage, shell } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { basename, join } from 'node:path';
 import type { LexApi, LexChannel } from '@shared/api';
-import type { ProjectInfo } from '@shared/types';
+import type { ProjectInfo, UserTemplate } from '@shared/types';
 import { Project } from './db/Project';
 import { pushRecent, readRecent } from './recent';
 import { buildJob } from './export/job';
 import { jobFor, renderPdf, reportDone, reportProgress } from './export/pdf';
 import { buildDocx } from './export/docx';
+import { buildEpub } from './export/epub';
+import { entriesToTable, tableToCsv, tableToXlsx } from '@shared/export/table';
+import { EXPORT_EXT } from '@shared/layout/job';
+import { TEMPLATE_EXT, parseTemplateFile, templateToFile } from '@shared/templates/file';
 import type { LexEvent } from '@shared/api';
 import type { MediaInfo } from '@shared/types';
 import type { FontFaceInfo } from '@shared/fonts/registry';
 import { FontError } from '@shared/fonts/sfnt';
+import { ImportError } from '@shared/import/readers';
+import { applyVersions, commitImport, readSource } from './import';
 
 let project: Project | null = null;
 
@@ -131,6 +137,41 @@ const handlers: Handlers = {
   'entries:search': (_w, q) => need().search(q),
   'entries:suggestTargets': (_w, text) => need().suggestTargets(text),
   'entries:loadAll': (_w, ids) => need().loadAllEntries(ids),
+  'entries:applyMany': (_w, items) => applyVersions(need(), items),
+  'entries:saveMany': (_w, docs) => {
+    const p = need();
+    return p.tx(() => docs.map((doc) => {
+      const before = p.getEntry(doc.id);
+      return { entryId: doc.id, before, after: p.saveEntry(doc) };
+    }));
+  },
+
+  'import:open': async (win, path) => {
+    need();
+    let file = path;
+    if (!file) {
+      const opts = {
+        properties: ['openFile' as const],
+        filters: [
+          { name: 'Excel, CSV, Word', extensions: ['xlsx', 'xlsm', 'csv', 'tsv', 'txt', 'docx'] },
+          { name: 'All files', extensions: ['*'] },
+        ],
+      };
+      const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
+      if (r.canceled || !r.filePaths[0]) return null;
+      file = r.filePaths[0];
+    }
+    try {
+      return readSource(file, new Uint8Array(readFileSync(file)));
+    } catch (e) {
+      return { error: (e as Error).message, code: e instanceof ImportError ? e.code : 'format' };
+    }
+  },
+  'import:commit': (_w, req) => {
+    const p = need();
+    const result = commitImport(p, req);
+    return { result, info: info(p) };
+  },
 
   'media:import': async (win) => {
     const p = need();
@@ -172,10 +213,37 @@ const handlers: Handlers = {
   'templates:list': (_w, kind) => need().listTemplates(kind),
   'templates:save': (_w, t) => need().saveTemplate(t),
   'templates:delete': (_w, id) => { need().deleteTemplate(id); },
+  'templates:export': async (win, id) => {
+    const t = [...need().listTemplates('interior'), ...need().listTemplates('cover')].find((x) => x.id === id);
+    if (!t) return null;
+    const dlg = { defaultPath: `${t.name.replace(/[\\/:*?"<>|]/g, '_')}.${TEMPLATE_EXT}`, filters: [{ name: 'Lexicon Studio template', extensions: [TEMPLATE_EXT] }] };
+    const r = win ? await dialog.showSaveDialog(win, dlg) : await dialog.showSaveDialog(dlg);
+    if (r.canceled || !r.filePath) return null;
+    writeFileSync(r.filePath, templateToFile(t), 'utf8');
+    return r.filePath;
+  },
+  'templates:import': async (win, kind) => {
+    const p = need();
+    const opts = { properties: ['openFile' as const, 'multiSelections' as const], filters: [{ name: 'Lexicon Studio template', extensions: [TEMPLATE_EXT, 'json'] }] };
+    const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
+    const added: UserTemplate[] = [];
+    const errors: string[] = [];
+    if (r.canceled) return { added, errors };
+    for (const file of r.filePaths) {
+      try {
+        const t = parseTemplateFile(readFileSync(file, 'utf8'));
+        if (t.kind !== kind) throw new Error('kind');
+        added.push(p.saveTemplate(t));
+      } catch (e) {
+        errors.push(`${basename(file)}: ${(e as Error).message}`);
+      }
+    }
+    return { added, errors };
+  },
 
   'export:run': async (win, opts) => {
     const p = need();
-    const ext = opts.format === 'docx' ? 'docx' : 'pdf';
+    const ext = EXPORT_EXT[opts.format];
     const base = (p.frontMatter.title || p.settings.title || 'dictionary').replace(/[\\/:*?"<>|]/g, '_')
       + (opts.format === 'cover' ? '-cover' : '');
     const dlg = { defaultPath: `${base}.${ext}`, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] };
@@ -186,6 +254,19 @@ const handlers: Handlers = {
       const { pdf, pages, cover } = await renderPdf(job, (done, total) => sendTo(win, { type: 'export-progress', done, total, stage: 'layout' }));
       writeFileSync(r.filePath, pdf);
       return { path: r.filePath, pages, format: opts.format, cover };
+    }
+    if (opts.format === 'xlsx' || opts.format === 'csv') {
+      const table = entriesToTable(job.entries, job.settings, job.fields);
+      writeFileSync(r.filePath, opts.format === 'xlsx' ? tableToXlsx(table, job.frontMatter.title || job.settings.title) : tableToCsv(table));
+      return { path: r.filePath, pages: job.entries.length, format: opts.format };
+    }
+    if (opts.format === 'epub') {
+      writeFileSync(r.filePath, buildEpub(job, {
+        assetsDir: join(__dirname, '../renderer/assets'),
+        loadFont: (id) => p.fontData(id)?.data ?? null,
+        loadMedia: (id) => { const m = p.getMedia(id); return m ? { mime: m.mime, data: m.data } : null; },
+      }));
+      return { path: r.filePath, pages: job.entries.length, format: 'epub' };
     }
     sendTo(win, { type: 'export-progress', done: 0, total: 1, stage: 'docx' });
     const data = await buildDocx(job, (id) => {

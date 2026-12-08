@@ -11,13 +11,18 @@ import {
   emptyEntry, emptySense, targetLanguages, type EntryDoc, type EntrySummary, type ProjectInfo, type SearchQuery,
 } from '@shared/types';
 import { api } from '../lib/api';
+import type { EntryChange } from '@shared/import/mapping';
 import { registerProjectFonts } from '../fonts';
 
-/** One undoable change: the entry before and after (null = did not exist / deleted). */
-export interface Command { entryId: string; before: EntryDoc | null; after: EntryDoc | null }
+/**
+ * One undoable change: the entry before and after (null = did not exist / deleted).
+ * Imports and bulk edits are a single command holding many entries (`batch`).
+ */
+export interface Command { entryId: string; before: EntryDoc | null; after: EntryDoc | null; batch?: EntryChange[]; label?: string }
 
 export type Dialog = null | 'newProject' | 'settings' | 'quality' | 'stats' | 'shortcuts' | 'about'
-  | 'layout' | 'frontMatter' | 'export' | 'book' | 'fonts' | 'templates' | 'cover';
+  | 'layout' | 'frontMatter' | 'export' | 'book' | 'fonts' | 'templates' | 'cover'
+  | 'import' | 'replace' | 'bulkField';
 
 const AUTOSAVE_MS = 600;
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -63,6 +68,8 @@ export interface AppState {
   flush: () => Promise<void>;
   deleteCurrent: () => Promise<void>;
   undo: () => Promise<void>;
+  /** Record an import / bulk edit as one undo step. */
+  pushBatch: (changes: EntryChange[], label: string) => void;
   redo: () => Promise<void>;
   addSense: () => void;
   setDialog: (d: Dialog) => void;
@@ -82,6 +89,17 @@ export const useApp = create<AppState>((set, get) => {
       set({ selectedId: entryId, doc, baseline: doc, dirty: false });
     } else if (get().selectedId === entryId) {
       set({ selectedId: null, doc: null, baseline: null, dirty: false });
+    }
+  }
+
+  /** Undo/redo of a batch: write every entry's before/after version in one transaction. */
+  async function applyBatch(changes: EntryChange[], side: 'before' | 'after'): Promise<void> {
+    await api('entries:applyMany', changes.map((c) => ({ id: c.entryId, doc: c[side] })));
+    await get().reloadList();
+    const sel = get().selectedId;
+    if (sel && changes.some((c) => c.entryId === sel)) {
+      const doc = await api('entries:get', sel);
+      set(doc ? { doc, baseline: doc, dirty: false } : { selectedId: null, doc: null, baseline: null, dirty: false });
     }
   }
 
@@ -224,7 +242,13 @@ export const useApp = create<AppState>((set, get) => {
       const cmd = get().undoStack.at(-1);
       if (!cmd) return;
       set((s) => ({ undoStack: s.undoStack.slice(0, -1), redoStack: [...s.redoStack, cmd] }));
-      await apply(cmd.entryId, cmd.before);
+      if (cmd.batch) await applyBatch(cmd.batch, 'before');
+      else await apply(cmd.entryId, cmd.before);
+    },
+
+    pushBatch(changes, label) {
+      if (!changes.length) return;
+      set((s) => ({ undoStack: [...s.undoStack, { entryId: '', before: null, after: null, batch: changes, label }], redoStack: [] }));
     },
 
     async redo() {
@@ -232,7 +256,8 @@ export const useApp = create<AppState>((set, get) => {
       const cmd = get().redoStack.at(-1);
       if (!cmd) return;
       set((s) => ({ redoStack: s.redoStack.slice(0, -1), undoStack: [...s.undoStack, cmd] }));
-      await apply(cmd.entryId, cmd.after);
+      if (cmd.batch) await applyBatch(cmd.batch, 'after');
+      else await apply(cmd.entryId, cmd.after);
     },
 
     addSense() {

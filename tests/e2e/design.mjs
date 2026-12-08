@@ -80,6 +80,12 @@ assert.ok(await page.locator('.faces tr').count() >= 1, 'faces table lists the i
 // Imported fonts get a coverage check against the sample text (Arabic letters are missing from a Latin font).
 await page.waitForSelector('.font-test .warn-box, .font-test .ok');
 await page.screenshot({ path: join(shots, 'fonts-dialog.png') });
+// Side-by-side comparison with a bundled family, with spacing controls.
+await page.selectOption('.font-controls select', { index: 1 });
+assert.equal(await page.locator('.specimens.compare .specimen-col').count(), 2, 'two families side by side');
+await page.locator('.font-controls input[type=range]').first().fill('2');
+assert.equal(await page.locator('.specimens.compare .specimen p').first().evaluate((el) => getComputedStyle(el).lineHeight), `${2 * 28}px`, 'line height applied');
+await page.screenshot({ path: join(shots, 'fonts-compare.png') });
 await page.click('button:has-text("Use for Latin text")');
 await page.waitForFunction((f) => window.lex.invoke('project:current').then((p) => p.layout.fonts.latin === f), fontFamily);
 await page.keyboard.press('Escape');
@@ -135,6 +141,17 @@ await page.fill('.save-as .input', 'قالبي');
 await page.keyboard.press('Enter');
 await page.waitForSelector('.tpl-card:has-text("قالبي")');
 assert.equal((await page.evaluate(() => window.lex.invoke('templates:list', 'interior'))).length, 1);
+// Export it to a .lextemplate file, delete it, then import the file back.
+const tplFile = join(work, 'qalabi.lextemplate');
+await setSave(tplFile);
+await page.click('.tpl-card:has-text("قالبي") button[aria-label="Save template to a file"]');
+await page.waitForSelector('.modal p.ok');
+assert.equal(JSON.parse(readFileSync(tplFile, 'utf8')).format, 'lexicon-studio-template');
+await page.evaluate(async () => { for (const u of await window.lex.invoke('templates:list', 'interior')) await window.lex.invoke('templates:delete', u.id); });
+await setOpen([tplFile]);
+await page.click('button:has-text("Import template…")');
+await page.waitForFunction(() => window.lex.invoke('templates:list', 'interior').then((l) => l.length === 1 && l[0].name === 'قالبي'));
+await page.waitForSelector('.tpl-card:has-text("قالبي")');
 await page.keyboard.press('Escape');
 // Back to a large page so the cover is a sensible size.
 await page.evaluate(async () => {

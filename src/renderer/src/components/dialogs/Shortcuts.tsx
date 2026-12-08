@@ -13,6 +13,7 @@ export const ACTION_LABEL: Record<ActionId, string> = {
   statusDraft: 'status.draft', statusReview: 'status.review', statusApproved: 'status.approved',
   layout: 'menu.layout', frontMatter: 'menu.frontMatter', bookPreview: 'menu.bookPreview', exportBook: 'menu.export',
   fonts: 'menu.fonts', templates: 'menu.templates', cover: 'menu.cover',
+  importData: 'menu.import', replace: 'menu.replace', bulkField: 'menu.bulkField',
 };
 
 export function ShortcutsDialog() {
