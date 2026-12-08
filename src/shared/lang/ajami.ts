@@ -21,6 +21,17 @@ export const AJAMI_LETTERS: [letter: string, name: string][] = [
   ['ۆ', 'oe'], ['ۋ', 've'], ['ې', 'e'], ['ۑ', 'yeh with three dots below'], ['ے', 'yeh barree'],
 ];
 
+/**
+ * Letters added to Unicode (Arabic Extended-A, 2014) for Fula written in
+ * Adamawa (Cameroon, Nigeria), from the alphabet agreed in Ngaoundéré in 1998.
+ * The sound is given where the sources agree; check it against your own tradition.
+ */
+export const AJAMI_ADAMAWA: [letter: string, name: string, sound: string][] = [
+  ['\u08A1', 'beh with hamza above', 'ɓ'],
+  ['\u08A8', 'yeh with two dots below and hamza above', 'ƴ'],
+  ['\u08A9', 'yeh with two dots below and dot above', ''],
+];
+
 /** Vowel signs used in Ajami besides the ordinary harakat (for e, o, long vowels). */
 export const AJAMI_VOWEL_SIGNS: [mark: string, name: string][] = [
   ['ٚ', 'vowel sign small v above'], ['ٛ', 'vowel sign inverted small v above'], ['ٜ', 'vowel sign dot below'],

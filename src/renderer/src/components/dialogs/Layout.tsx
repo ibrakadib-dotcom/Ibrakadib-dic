@@ -46,6 +46,8 @@ export function LayoutDialog() {
   const families = availableFamilies(info.fonts);
   // Fulfulde needs ɓ ɗ ŋ ɲ ƴ: warn when the Latin font cannot show them.
   const usesAfricanLatin = info.settings.languages.some((x) => ffScript(x.code) === 'Latn');
+  // Ajami (Adamawa) letters ࢡ ࢨ ࢩ: a font without them breaks the joining of the word.
+  const usesAjami = info.settings.languages.some((x) => ffScript(x.code) === 'Arab');
   const setStyle = (k: TextStyleKey, patch: Partial<TextStyle>) => setL((p) => {
     const next: TextStyle = { ...p.styles[k], ...patch };
     (Object.keys(next) as (keyof TextStyle)[]).forEach((x) => { if (next[x] === undefined || next[x] === '') delete next[x]; });
@@ -153,6 +155,8 @@ export function LayoutDialog() {
                   <select className="input" value={l.fonts.arabic} onChange={(e) => set('fonts', { ...l.fonts, arabic: e.target.value })}>
                     {families.filter((f) => f.scripts.arabic).map((f) => <option key={f.family} value={f.family}>{f.family}{f.bundled ? '' : ' ★'}</option>)}
                   </select>
+                  {usesAjami && families.find((f) => f.family === l.fonts.arabic)?.scripts.ajami === false
+                    && <span className="hint warn" role="note">{t('layout.noAjamiLetters')}</span>}
                 </label>
                 <label className="field"><span className="field-label">{t('layout.fontLatin')}</span>
                   <select className="input" value={l.fonts.latin} onChange={(e) => set('fonts', { ...l.fonts, latin: e.target.value })}>

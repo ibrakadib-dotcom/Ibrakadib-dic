@@ -16,9 +16,10 @@ import { buildReverseIndex } from '@shared/layout/reverseIndex';
 import { isValidIsbn } from '@shared/layout/settings';
 import { formatNumber } from '@shared/lang/numerals';
 import { scriptOf } from '@shared/lang/sortKey';
+import { ffScript } from '@shared/lang/fulfulde';
 import { sourceLanguage, targetLanguages, newId, type EntryDoc } from '@shared/types';
 import type { PrintJob } from '@shared/layout/job';
-import type { FontFaceInfo } from '@shared/fonts/registry';
+import { ajamiFamily, type FontFaceInfo } from '@shared/fonts/registry';
 
 const e = escapeHtml;
 
@@ -78,8 +79,9 @@ export function buildEpub(job: PrintJob, deps: EpubDeps): Uint8Array {
 
   // Fonts used by the book
   const adlam = job.settings.languages.some((x) => scriptOf(x.code) === 'Adlm');
+  const ajami = job.settings.languages.some((x) => ffScript(x.code) === 'Arab');
   const families = [...new Set([L.fonts.arabic, L.fonts.latin, ...Object.values(L.styles).map((s) => s?.font ?? ''),
-    adlam ? 'Noto Sans Adlam' : ''].filter(Boolean))];
+    adlam ? 'Noto Sans Adlam' : '', ajami ? ajamiFamily(L.fonts.arabic) : ''].filter(Boolean))];
   const fontFiles: FontFile[] = [];
   for (const fam of families) {
     const imported = job.fonts.filter((f: FontFaceInfo) => f.family.toLowerCase() === fam.toLowerCase() && f.embeddable);
@@ -98,7 +100,8 @@ export function buildEpub(job: PrintJob, deps: EpubDeps): Uint8Array {
   add('style.css', `${fontCss}
 body.lx-book { font-family: ${stack(L.fonts.arabic, `'Amiri', ${stack(L.fonts.latin, "'Noto Serif', 'Noto Sans Adlam', serif")}`)}; line-height: ${L.lineHeight}; margin: 0 4%; color: #111; }
 [lang=fr], [lang=en], [lang=ff], [lang=es], [lang=de], [lang=it], [lang=tr], [lang=ru], [dir=ltr] { font-family: ${stack(L.fonts.latin, "'Noto Serif', serif")}; }
-[lang=ar], [lang=fa], [lang=ur], [lang="ff-Arab"] { font-family: ${stack(L.fonts.arabic, 'serif')}; }
+[lang=ar], [lang=fa], [lang=ur] { font-family: ${stack(L.fonts.arabic, 'serif')}; }
+[lang="ff-Arab"] { font-family: ${stack(ajamiFamily(L.fonts.arabic), "'Scheherazade New', serif")}; }
 [lang="ff-Adlm"] { font-family: 'Noto Sans Adlam', ${stack(L.fonts.latin, 'serif')}; }
 .lx-entry { margin: 0 0 .5em; padding-inline-start: ${L.hangingIndent}em; text-indent: -${L.hangingIndent}em; }
 .lx-hw { font-weight: bold; color: ${L.styles.headword?.color ?? 'inherit'}; }

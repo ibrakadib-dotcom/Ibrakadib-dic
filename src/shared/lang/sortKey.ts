@@ -16,8 +16,9 @@ export type SortMode = 'alphabetical' | 'root';
  * 2: Fulfulde alphabet, letters beyond a–z (ɓ, ŋ, Cyrillic…) no longer ignored.
  * 3: Adlam script; extended Arabic letters (Ajami, Persian, Urdu: پ ڤ ڭ ݒ…) sorted
  *    after their base letter instead of being ignored; search text of Adlam spelled in Latin.
+ * 4: letters encoded for Adamawa Fulfulde (ࢡ ࢨ ࢩ) sorted after ب and ي.
  */
-export const COLLATION_VERSION = 3;
+export const COLLATION_VERSION = 4;
 
 export interface CollationSettings extends ArabicCollateOptions {
   /** Language code of the headwords (source language). */

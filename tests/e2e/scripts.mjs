@@ -5,11 +5,13 @@
  *   - typing Adlam from a Latin keyboard (aa → 𞤢𞥄, b; → 𞤩, digits), undo, and
  *     turning that off;
  *   - the on-screen Adlam keyboard (letters with their Latin names, capitals,
- *     marks) and the Ajami keyboard (extended letters, the author's own letters),
- *     each following the field's language;
+ *     marks) and the Ajami keyboard (Adamawa letters ࢡ ࢨ ࢩ, extended letters,
+ *     the author's own letters), each following the field's language;
+ *   - warning when the Arabic font lacks the Adamawa letters;
  *   - Adlam alphabet order and chapters, search in Latin letters;
  *   - bulk conversion of the Adlam headwords into the Latin translations;
- *   - Adlam and Ajami reach the PDF in their fonts.
+ *   - Adlam and Ajami reach the PDF in their fonts (Ajami in Scheherazade New
+ *     when the book's Arabic font, Amiri by default, lacks ࢡ ࢨ ࢩ).
  *
  *   npm run build && node tests/e2e/scripts.mjs      (Linux CI: xvfb-run node …)
  */
@@ -136,7 +138,14 @@ assert.deepEqual(await page.$$eval('.ajami-keyboard .kb-custom .key.special', (e
 await page.click('.ajami-keyboard .kb-custom .key:text-is("ڻ")');
 assert.equal(await page.inputValue(ajamiTr), 'الڭٜڻ', 'custom letter goes to the field that was being edited');
 assert.equal(await page.evaluate(() => localStorage.getItem('ui.ajamiExtra')), 'ݤ ڻ');
-await page.fill(ajamiTr, 'اَلْكُلَلْ');
+// Adamawa letters, with the sound they write.
+await page.fill(ajamiTr, '');
+assert.equal(await page.textContent('.ajami-keyboard .kb-adamawa .key[title^="beh with hamza above"] .lat'), 'ɓ');
+await page.click('.ajami-keyboard .kb-adamawa .key[title^="beh with hamza above"]');
+await page.click('.ajami-keyboard .kb-adamawa .key[title^="yeh with two dots below and hamza above"]');
+assert.equal(await page.inputValue(ajamiTr), '\u08A1\u08A8');
+// (ࢡ also on its own: the PDF text layer lists letters in their isolated form only.)
+await page.fill(ajamiTr, 'اَلْكُلَلْ \u08A1َالِ \u08A1');
 await page.waitForTimeout(300);
 await page.screenshot({ path: join(shots, 'ajami-keyboard.png') });
 await page.click('.headword-input');
@@ -201,7 +210,19 @@ await page.click('.entry-row:has-text("𞤢𞤤𞤳𞤵𞤤𞤢𞤤")');
 await page.waitForTimeout(800);
 await page.screenshot({ path: join(shots, 'adlam-dictionary.png') });
 
-// ── PDF: Adlam in Noto Sans Adlam, Ajami in the Arabic font ────────────
+// ── Font warning: Amiri (the default) lacks ࢡ ࢨ ࢩ ──────────────────────
+await page.click('.menubar .menu-title:has-text("الكتاب")');
+await page.click('.menu-item:has-text("إعداد الصفحة")');
+await page.waitForSelector('.modal');
+await page.click('.modal [role=tab]:has-text("الخط والنص")');
+const arabicSelect = page.locator('.modal label.field:has-text("الخط العربي") select');
+assert.equal(await arabicSelect.inputValue(), 'Amiri');
+await page.waitForSelector('.hint.warn:has-text("ࢡ")');
+await arabicSelect.selectOption('Scheherazade New');
+assert.equal(await page.locator('.hint.warn:has-text("ࢡ")').count(), 0, 'Scheherazade New has them');
+await page.keyboard.press('Escape');
+
+// ── PDF: Adlam in Noto Sans Adlam, Ajami in a font that has its letters ─
 const pdf = join(work, 'adlam.pdf');
 await setSave(pdf);
 const r = await page.evaluate(() => window.lex.invoke('export:run',
@@ -211,8 +232,8 @@ assert.ok(r && r.pages >= 1, 'PDF exported');
   const bytes = readFileSync(pdf);
   const fonts = [...new Set([...bytes.toString('latin1').matchAll(/\/BaseFont\s*\/([A-Za-z0-9+_-]+)/g)].map((m) => m[1]))];
   assert.ok(fonts.some((f) => /NotoSansAdlam/i.test(f)), `Noto Sans Adlam embedded (${fonts.join(', ')})`);
-  assert.ok(fonts.some((f) => /Amiri/i.test(f)), 'Ajami in the Arabic font');
-  assert.deepEqual(fonts.filter((f) => !/NotoSerif|Amiri|NotoSansAdlam/i.test(f)), [], 'no system fallback font');
+  assert.ok(fonts.some((f) => /Scheherazade/i.test(f)), 'Ajami in Scheherazade New (the book font Amiri lacks ࢡ)');
+  assert.deepEqual(fonts.filter((f) => !/NotoSerif|Amiri|NotoSansAdlam|Scheherazade/i.test(f)), [], 'no system fallback font');
   const chars = new Set();
   const utf16 = (hex) => { const u = []; for (let i = 0; i < hex.length; i += 4) u.push(parseInt(hex.slice(i, i + 4), 16)); return String.fromCharCode(...u); };
   for (const [, s] of bytes.toString('latin1').matchAll(/stream\r?\n([\s\S]*?)endstream/g)) {
@@ -230,7 +251,7 @@ assert.ok(r && r.pages >= 1, 'PDF exported');
       }
     }
   }
-  for (const ch of ['𞤦', '𞤢', '𞥄', '𞤩', '𞤽', '𞤀']) assert.ok(chars.has(ch), `${ch} is in the PDF text`);
+  for (const ch of ['𞤦', '𞤢', '𞥄', '𞤩', '𞤽', '𞤀', '\u08A1']) assert.ok(chars.has(ch), `${ch} is in the PDF text`);
   console.log(`PDF: ${bytes.length} bytes, fonts ${fonts.join(', ')}`);
 }
 

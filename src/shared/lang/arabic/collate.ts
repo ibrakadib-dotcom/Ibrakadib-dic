@@ -52,7 +52,7 @@ export interface ArabicCollateOptions {
  * the order of this list. (Persian ک and ی stay variants of ك and ي below.)
  */
 const EXTENDED: [string, string][] = [
-  ['پ', 'ب'], ['ٻ', 'ب'], ['ڀ', 'ب'], ['ݐ', 'ب'], ['ࢠ', 'ب'],
+  ['پ', 'ب'], ['ٻ', 'ب'], ['ڀ', 'ب'], ['ݐ', 'ب'], ['ࢠ', 'ب'], ['ࢡ', 'ب'],
   ['ٹ', 'ت'],
   ['چ', 'ج'], ['ڃ', 'ج'], ['ڄ', 'ج'], ['ݘ', 'ح'],
   ['ڈ', 'د'], ['ڊ', 'د'], ['ڎ', 'د'],
@@ -64,7 +64,7 @@ const EXTENDED: [string, string][] = [
   ['گ', 'ك'], ['ڭ', 'ك'], ['ݣ', 'ك'],
   ['ڽ', 'ن'], ['ݧ', 'ن'], ['ݨ', 'ن'], ['ں', 'ن'],
   ['ۆ', 'و'], ['ۋ', 'و'],
-  ['ې', 'ي'], ['ۑ', 'ي'], ['ے', 'ي'],
+  ['ې', 'ي'], ['ۑ', 'ي'], ['ے', 'ي'], ['ࢨ', 'ي'], ['ࢩ', 'ي'],
 ];
 const EXTENDED_SUB = new Map<string, { base: string; sub: number }>();
 const SUB_LETTER = new Map<string, string>(); // `${base}${sub}` → letter

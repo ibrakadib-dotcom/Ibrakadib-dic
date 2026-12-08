@@ -26,10 +26,11 @@ import { entryRuns, makeRenderContext, type Run } from '@shared/layout/entryHtml
 import { buildReverseIndex } from '@shared/layout/reverseIndex';
 import { isRtlLanguage, scriptOf } from '@shared/lang/sortKey';
 import { hasAdlam } from '@shared/lang/adlam';
+import { ffScript } from '@shared/lang/fulfulde';
 import { formatNumber, type NumeralStyle } from '@shared/lang/numerals';
 import { CONTENT_STRINGS, fill, metaLangFor } from '@shared/i18n/content';
 import type { TextStyle, TextStyleKey } from '@shared/layout/settings';
-import type { FontFaceInfo } from '@shared/fonts/registry';
+import { ajamiFamily, type FontFaceInfo } from '@shared/fonts/registry';
 
 /** Font of Adlam runs in Word files (bundled fonts are not embedded in .docx). */
 export const WORD_ADLAM_FONT = 'Ebrima';
@@ -100,7 +101,10 @@ export async function buildDocx(
   const font = { ascii: fontLa, hAnsi: fontLa, cs: fontAr, eastAsia: fontLa };
   // Adlam text: one font on every slot. Ebrima ships with Windows and has Adlam; Word substitutes another one elsewhere.
   const adlamFont = { ascii: WORD_ADLAM_FONT, hAnsi: WORD_ADLAM_FONT, cs: WORD_ADLAM_FONT, eastAsia: WORD_ADLAM_FONT };
-  const runFont = (t: string, lang: string | undefined) => ((lang ? scriptOf(lang) === 'Adlm' : false) || hasAdlam(t) ? adlamFont : font);
+  // Fula Ajami: an Arabic font that has the Adamawa letters (see ajamiFamily).
+  const ajamiFont = { ...font, cs: ajamiFamily(fontAr) };
+  const runFont = (t: string, lang: string | undefined) => ((lang ? scriptOf(lang) === 'Adlm' : false) || hasAdlam(t) ? adlamFont
+    : lang && ffScript(lang) === 'Arab' ? ajamiFont : font);
   const srcAdlam = scriptOf(src) === 'Adlm';
 
   // ── footnotes collected while writing entries ──
@@ -139,7 +143,7 @@ export async function buildDocx(
     }
     switch (r.cls) {
       case 'hw':
-        return [new Bookmark({ id: bm(e.id), children: [new TextRun({ text: r.t, style: 'Headword', rightToLeft: rtl, ...(srcAdlam || hasAdlam(r.t) ? { font: adlamFont } : {}) })] })];
+        return [new Bookmark({ id: bm(e.id), children: [new TextRun({ text: r.t, style: 'Headword', rightToLeft: rtl, ...(srcAdlam || hasAdlam(r.t) ? { font: adlamFont } : ffScript(src) === 'Arab' ? { font: ajamiFont } : {}) })] })];
       case 'hom': return [textRun(r.t, r.lang, { superScript: true })];
       case 'gram': case 'label': case 'reltype':
         return [textRun(r.t, r.lang, latin ? { italics: true } : { color: '444444' })];

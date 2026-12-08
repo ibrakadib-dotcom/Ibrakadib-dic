@@ -190,7 +190,7 @@ export function App() {
       {dialog === 'merge' && info && <MergeDialog />}
       {dialog === 'about' && (
         <Modal title={t('menu.about')} onClose={() => useApp.getState().setDialog(null)}>
-          <p><strong>{t('app.name')}</strong> — Lexicon Studio 1.2.0</p>
+          <p><strong>{t('app.name')}</strong> — Lexicon Studio 1.3.0</p>
           <p>{t('app.tagline')}</p>
           <p className="muted">Fonts: Amiri, Scheherazade New, Noto Naskh Arabic, Noto Sans Arabic, Noto Serif — SIL Open Font License.</p>
         </Modal>

@@ -1,7 +1,7 @@
 {
   "name": "lexicon-studio",
   "productName": "Lexicon Studio",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "صانع المعاجم — تأليف المعاجم الثنائية والثلاثية اللغة وتنسيقها وإخراجها",
   "main": "out/main/index.js",
   "license": "UNLICENSED",

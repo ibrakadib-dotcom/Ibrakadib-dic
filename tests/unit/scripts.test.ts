@@ -15,11 +15,12 @@ import {
 import {
   ADLAM_LATIN, adlamChapter, adlamChar, adlamExpand, adlamKey, adlamLetter, adlamToLatin, latinToAdlam,
 } from '@shared/lang/adlam';
-import { AJAMI_LETTERS, AJAMI_VOWEL_SIGNS, parseCustomLetters } from '@shared/lang/ajami';
+import { AJAMI_ADAMAWA, AJAMI_LETTERS, AJAMI_VOWEL_SIGNS, parseCustomLetters } from '@shared/lang/ajami';
+import { BUNDLED_FAMILIES, ajamiFamily } from '@shared/fonts/registry';
 import { ffScript, ffStandardize } from '@shared/lang/fulfulde';
 import { arabicChapter } from '@shared/lang/arabic/collate';
 import { formatNumber } from '@shared/lang/numerals';
-import { missingChars, woffToSfnt } from '@shared/fonts/sfnt';
+import { missingChars, readFontInfo, woffToSfnt } from '@shared/fonts/sfnt';
 import { canConvert, convertScriptInEntry } from '@shared/bulk';
 import { guessMapping } from '@shared/import/mapping';
 import { buildRequest, languageName } from '@shared/ai/tasks';
@@ -167,6 +168,11 @@ describe('Ajami and the extended Arabic letters', () => {
     expect(sorted(['لون', 'گاو', 'كتاب'], ar)).toEqual(['كتاب', 'گاو', 'لون']);
     expect(sorted(['ٻالا', 'پالا', 'بالا', 'تالا'], ar)).toEqual(['بالا', 'پالا', 'ٻالا', 'تالا']);
   });
+  it('sorts the Adamawa letters ࢡ after ب and ࢨ ࢩ after ي', () => {
+    expect(sorted(['تاج', 'ࢡالا', 'بالا'], ar)).toEqual(['بالا', 'ࢡالا', 'تاج']);
+    expect(sorted(['ࢨا', 'يا', 'ࢩا'], ar)).toEqual(['يا', 'ࢨا', 'ࢩا']);
+    expect(entryChapter({ headword: 'ࢡالا' }, ar)).toBe('ࢡ');
+  });
   it('gives extended letters their own chapter', () => {
     expect(arabicChapter('پدر')).toBe('پ');
     expect(entryChapter({ headword: 'ڤيلا' }, ar)).toBe('ڤ');
@@ -195,10 +201,24 @@ describe('fonts', () => {
       expect(missingChars(sfnt(f, 'arabic'), text), f).toEqual([]);
     }
   });
+  it('knows which bundled Arabic fonts have the Adamawa Ajami letters', () => {
+    const text = AJAMI_ADAMAWA.map(([l]) => l).join('');
+    for (const [fam, slug] of [['Amiri', 'amiri'], ['Scheherazade New', 'scheherazade-new'], ['Noto Naskh Arabic', 'noto-naskh-arabic'], ['Noto Sans Arabic', 'noto-sans-arabic']]) {
+      const font = sfnt(slug, 'arabic');
+      const has = missingChars(font, text).length === 0;
+      expect(readFontInfo(font).scripts.ajami, fam).toBe(has);
+      expect(BUNDLED_FAMILIES.find((f) => f.family === fam)!.scripts.ajami, fam).toBe(has);
+    }
+    expect(ajamiFamily('Amiri')).toBe('Scheherazade New'); // Amiri lacks ࢡ ࢨ ࢩ
+    expect(ajamiFamily('Noto Naskh Arabic')).toBe('Noto Naskh Arabic');
+    expect(ajamiFamily('My Imported Font')).toBe('My Imported Font');
+  });
   it('print styles use Noto Sans Adlam for Adlam text and the Arabic font for Ajami', () => {
     const css = printCss(defaultLayout('ff-Adlm'));
     expect(css).toMatch(/\[lang="ff-Adlm"\] \{ font-family: 'Noto Sans Adlam'/);
-    expect(css).toMatch(/\[lang="ff-Arab"\] \{ font-family: 'Amiri'/);
+    expect(css).toMatch(/\[lang="ff-Arab"\] \{ font-family: 'Scheherazade New'/); // the default Amiri lacks ࢡ ࢨ ࢩ
+    expect(printCss({ ...defaultLayout('ff-Adlm'), fonts: { arabic: 'Noto Naskh Arabic', latin: 'Noto Serif' } }))
+      .toMatch(/\[lang="ff-Arab"\] \{ font-family: 'Noto Naskh Arabic'/);
   });
 });
 

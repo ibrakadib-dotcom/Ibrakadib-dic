@@ -49,5 +49,5 @@ export async function loadPrintFonts(families: string[]): Promise<void> {
 /** Every family a layout may use (body fonts, style overrides, fallbacks). */
 export function bookFamilies(layout: { fonts: { arabic: string; latin: string }; styles: Record<string, { font?: string } | undefined> }): string[] {
   return [...new Set([layout.fonts.arabic, layout.fonts.latin, ...Object.values(layout.styles).map((s) => s?.font ?? ''),
-    'Amiri', 'Noto Naskh Arabic', 'Noto Serif', 'Noto Sans Adlam'].filter(Boolean))];
+    'Amiri', 'Noto Naskh Arabic', 'Noto Serif', 'Noto Sans Adlam', 'Scheherazade New'].filter(Boolean))];
 }
