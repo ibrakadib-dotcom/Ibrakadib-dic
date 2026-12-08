@@ -3,6 +3,7 @@
  * All lengths are in millimetres, font sizes in points.
  */
 import type { NumeralStyle } from '../lang/numerals';
+import { scriptOf } from '../lang/sortKey';
 
 export type PagePreset = 'A4' | 'A5' | 'B5' | 'Letter' | 'Royal' | 'A6' | 'Crown' | 'custom';
 
@@ -119,7 +120,7 @@ export function defaultLayout(sourceLang = 'ar'): LayoutSettings {
     chapterMode: 'newPage',
     thumbIndex: true,
     folio: 'bottom',
-    numbering: { body: ar ? 'arabic-indic' : 'western', front: ar ? 'abjad' : 'roman', startAt: 1 },
+    numbering: { body: ar ? 'arabic-indic' : scriptOf(sourceLang) === 'Adlm' ? 'adlam' : 'western', front: ar ? 'abjad' : 'roman', startAt: 1 },
     footnotes: 'page',
     bodyOnRecto: true,
     pdf: { bleed: 3, cropMarks: false },

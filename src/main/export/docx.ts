@@ -24,11 +24,15 @@ import type { EntryDoc, MediaInfo } from '@shared/types';
 import { sourceLanguage, targetLanguages } from '@shared/types';
 import { entryRuns, makeRenderContext, type Run } from '@shared/layout/entryHtml';
 import { buildReverseIndex } from '@shared/layout/reverseIndex';
-import { isRtlLanguage } from '@shared/lang/sortKey';
+import { isRtlLanguage, scriptOf } from '@shared/lang/sortKey';
+import { hasAdlam } from '@shared/lang/adlam';
 import { formatNumber, type NumeralStyle } from '@shared/lang/numerals';
 import { CONTENT_STRINGS, fill, metaLangFor } from '@shared/i18n/content';
 import type { TextStyle, TextStyleKey } from '@shared/layout/settings';
 import type { FontFaceInfo } from '@shared/fonts/registry';
+
+/** Font of Adlam runs in Word files (bundled fonts are not embedded in .docx). */
+export const WORD_ADLAM_FONT = 'Ebrima';
 
 /** Run classes affected by each text style. */
 const STYLE_RUNS: Partial<Record<TextStyleKey, Run['cls'][]>> = {
@@ -68,6 +72,7 @@ const PX_PER_MM = 96 / 25.4;
 const WORD_NUMBERS: Record<NumeralStyle, (typeof NumberFormat)[keyof typeof NumberFormat]> = {
   western: NumberFormat.DECIMAL,
   'arabic-indic': NumberFormat.HINDI_NUMBERS,
+  adlam: NumberFormat.DECIMAL, // Word has no Adlam page-number format
   roman: NumberFormat.LOWER_ROMAN,
   'roman-upper': NumberFormat.UPPER_ROMAN,
   abjad: NumberFormat.ARABIC_ABJAD,
@@ -93,6 +98,10 @@ export async function buildDocx(
   const fontLa = L.fonts.latin;
   const size = Math.round(L.fontSize * 2); // half-points
   const font = { ascii: fontLa, hAnsi: fontLa, cs: fontAr, eastAsia: fontLa };
+  // Adlam text: one font on every slot. Ebrima ships with Windows and has Adlam; Word substitutes another one elsewhere.
+  const adlamFont = { ascii: WORD_ADLAM_FONT, hAnsi: WORD_ADLAM_FONT, cs: WORD_ADLAM_FONT, eastAsia: WORD_ADLAM_FONT };
+  const runFont = (t: string, lang: string | undefined) => ((lang ? scriptOf(lang) === 'Adlm' : false) || hasAdlam(t) ? adlamFont : font);
+  const srcAdlam = scriptOf(src) === 'Adlm';
 
   // ── footnotes collected while writing entries ──
   const footnotes: Record<number, { children: Paragraph[] }> = {};
@@ -100,7 +109,7 @@ export async function buildDocx(
 
   const textRun = (t: string, lang: string | undefined, extra: Record<string, unknown> = {}) => {
     const r = lang ? isRtlLanguage(lang) : rtl;
-    return new TextRun({ text: t, rightToLeft: r, font, size, sizeComplexScript: size, ...extra });
+    return new TextRun({ text: t, rightToLeft: r, font: runFont(t, lang), size, sizeComplexScript: size, ...extra });
   };
 
   /** Run properties of a text style override (relative to `base` half-points). */
@@ -130,7 +139,7 @@ export async function buildDocx(
     }
     switch (r.cls) {
       case 'hw':
-        return [new Bookmark({ id: bm(e.id), children: [new TextRun({ text: r.t, style: 'Headword', rightToLeft: rtl })] })];
+        return [new Bookmark({ id: bm(e.id), children: [new TextRun({ text: r.t, style: 'Headword', rightToLeft: rtl, ...(srcAdlam || hasAdlam(r.t) ? { font: adlamFont } : {}) })] })];
       case 'hom': return [textRun(r.t, r.lang, { superScript: true })];
       case 'gram': case 'label': case 'reltype':
         return [textRun(r.t, r.lang, latin ? { italics: true } : { color: '444444' })];

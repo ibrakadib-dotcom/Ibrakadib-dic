@@ -30,6 +30,8 @@ jobs:
         run: xvfb-run -a node tests/e2e/pro.mjs
       - name: Fulfulde / Pular (sorting, keyboard, fonts in PDF)
         run: xvfb-run -a node tests/e2e/fulfulde.mjs
+      - name: Fula in Adlam and Ajami (keyboards, order, bulk script conversion, PDF)
+        run: xvfb-run -a node tests/e2e/scripts.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: e2e-screenshots, path: tests/e2e/screenshots }

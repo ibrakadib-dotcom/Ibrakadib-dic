@@ -42,7 +42,9 @@ export const PRINT_FONTS = {
 };
 
 export function printCss(l: LayoutSettings): string {
-  const la = `'${l.fonts.latin}', 'Noto Serif', serif`;
+  // Adlam has no font setting of its own: Noto Sans Adlam (bundled) is used, and is also the last fallback.
+  const la = `'${l.fonts.latin}', 'Noto Serif', 'Noto Sans Adlam', serif`;
+  const ad = `'Noto Sans Adlam', ${la}`;
   // Characters the Arabic font lacks (ɓ ɗ ŋ ɲ ƴ in an untagged running head or thumb tab…)
   // fall back to the book's Latin font rather than to whatever the system has.
   const ar = `'${l.fonts.arabic}', 'Amiri', 'Noto Naskh Arabic', ${la}`;
@@ -51,7 +53,8 @@ export function printCss(l: LayoutSettings): string {
 .lx-book { --fs: ${fs}pt; --lh: ${l.lineHeight}; font-family: ${ar}; font-size: var(--fs); line-height: var(--lh); color: #111; }
 .lx-book [lang=fr], .lx-book [lang=en], .lx-book [lang=ff], .lx-book [lang=es], .lx-book [lang=de], .lx-book [lang=it],
 .lx-book [lang=tr], .lx-book [lang=ru], .lx-book [dir=ltr] { font-family: ${la}; unicode-bidi: isolate; }
-.lx-book [lang=ar], .lx-book [lang=fa], .lx-book [lang=ur] { font-family: ${ar}; unicode-bidi: isolate; }
+.lx-book [lang=ar], .lx-book [lang=fa], .lx-book [lang=ur], .lx-book [lang="ff-Arab"] { font-family: ${ar}; unicode-bidi: isolate; }
+.lx-book [lang="ff-Adlm"] { font-family: ${ad}; unicode-bidi: isolate; }
 
 .lx-sheet { position: relative; background: #fff; overflow: hidden; contain: size layout paint; break-after: page; }
 .lx-trim { position: absolute; overflow: hidden; background: #fff; }

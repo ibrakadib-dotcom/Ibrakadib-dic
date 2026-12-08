@@ -5,7 +5,7 @@ const fr: Strings = {
   app: { name: 'Lexicon Studio', tagline: 'Rédiger, mettre en page et publier des dictionnaires bilingues et trilingues' },
   menu: {
     shareExport: 'Enregistrer une copie pour un autre rédacteur…', mergeWork: 'Fusionner le travail d’une copie…', backups: 'Sauvegardes…', history: 'Historique de l’entrée…', aiBatch: 'IA sur plusieurs entrées…', aiReview: 'Revoir les suggestions de l’IA…', aiSettings: 'Réglages de l’IA…',
-    import: 'Importer depuis Excel, CSV ou Word…', replace: 'Rechercher et remplacer…', bulkField: 'Modifier un champ dans plusieurs entrées…',
+    import: 'Importer depuis Excel, CSV ou Word…', replace: 'Rechercher et remplacer…', bulkScript: 'Changer d’écriture (latin ⇄ adlam)…', bulkField: 'Modifier un champ dans plusieurs entrées…',
     fonts: 'Polices…', templates: 'Modèles de mise en page…', cover: 'Couverture…',
     book: 'Livre', layout: 'Mise en page…', frontMatter: 'Pages liminaires et index…', bookPreview: 'Aperçu du livre', export: 'Exporter…',
     file: 'Fichier', edit: 'Édition', entry: 'Entrée', view: 'Affichage', tools: 'Outils', help: 'Aide',
@@ -60,7 +60,7 @@ const fr: Strings = {
     addField: 'Ajouter un champ personnalisé', fieldLabel: 'Nom du champ', options: 'Options (séparées par des virgules)', builtin: 'Intégré',
     resortNote: 'Changer le classement réordonne tout le dictionnaire.',
   },
-  languages: { ar: 'Arabe', fr: 'Français', en: 'Anglais', ff: 'Peul (pular, fulfulde)', es: 'Espagnol', de: 'Allemand', it: 'Italien', tr: 'Turc', fa: 'Persan', ur: 'Ourdou', ru: 'Russe', zh: 'Chinois' },
+  languages: { ar: 'Arabe', fr: 'Français', en: 'Anglais', ff: 'Peul (pular, fulfulde)', 'ff-Adlm': 'Peul en adlam', 'ff-Arab': 'Peul en ajami (écriture arabe)', es: 'Espagnol', de: 'Allemand', it: 'Italien', tr: 'Turc', fa: 'Persan', ur: 'Ourdou', ru: 'Russe', zh: 'Chinois' },
   options: CONTENT_STRINGS.fr.options,
   quality: {
     title: 'Rapport de contrôle qualité', none: 'Aucun problème détecté. 👍', count: '{{n}} alerte(s)',
@@ -74,8 +74,11 @@ const fr: Strings = {
   statusbar: { saved: 'Enregistré automatiquement {{t}}', saving: 'Enregistrement…', entries: '{{n}} entrées', shown: '{{n}} affichées sur {{t}}', error: "Erreur d'enregistrement : {{e}}" },
   keyboard: {
     title: 'Clavier', close: 'Fermer', marks: 'Voyelles', hamza: 'Hamza', punct: 'Ponctuation', letters: 'Lettres',
-    layouts: { ar: 'Arabe', ff: 'Peul' }, shift: 'Majuscules', loan: 'Emprunts',
+    layouts: { ar: 'Arabe', ff: 'Peul', adlm: 'Adlam', ajami: 'Ajami' }, shift: 'Majuscules', loan: 'Emprunts',
     ffTyping: 'Au clavier physique, dans les champs en peul : tapez la lettre puis ;',
+    digits: 'Chiffres', extended: 'Lettres étendues', custom: 'Mes lettres', customEmpty: 'Aucune lettre : ajoutez celles de votre tradition.',
+    customEdit: 'Modifier…', customSave: 'Enregistrer', customPlaceholder: 'Collez les lettres ici, séparées par des espaces',
+    adlamPhonetic: 'Saisie en lettres latines', adlamPhoneticHelp: 'Dans les champs en adlam : a → 𞤢, aa → 𞤢𞥄, b; → 𞤩, n;; → 𞤽, chiffres → 𞥑𞥒𞥓. Décochez pour utiliser le clavier adlam du système.',
   },
   book: {
     paginating: 'Mise en pages…', layout: 'Mise en page', preview: 'Aperçu du livre', pages: '{{n}} pages', goTo: 'Aller à la page',
@@ -101,7 +104,7 @@ const fr: Strings = {
     bodyOnRecto: 'Le dictionnaire commence sur une page impaire', numbering: 'Pagination', folio: 'Position du folio',
     folioBottom: 'En bas', folioTop: 'Dans le titre courant', startAt: 'Premier numéro du corps',
     bodyNumerals: 'Chiffres du corps', frontNumerals: 'Chiffres des pages liminaires',
-    numerals: { western: 'Arabes 1 2 3', 'arabic-indic': 'Indo-arabes ١ ٢ ٣', roman: 'Romains i ii iii', 'roman-upper': 'Romains I II III', abjad: 'Abjad أ ب ج' },
+    numerals: { western: 'Arabes 1 2 3', 'arabic-indic': 'Indo-arabes ١ ٢ ٣', adlam: 'Adlam 𞥑 𞥒 𞥓', roman: 'Romains i ii iii', 'roman-upper': 'Romains I II III', abjad: 'Abjad أ ب ج' },
     footnotes: 'Numérotation des notes', footnotesPage: 'Recommence à 1 à chaque page', footnotesGlobal: 'Continue dans tout le livre',
     pdf: 'PDF pour l’imprimeur', cropMarks: 'Traits de coupe', bleed: 'Fond perdu', noSample: 'Ajoutez des articles pour voir un échantillon.',
   },
@@ -268,9 +271,13 @@ const fr: Strings = {
   },
   bulk: {
     title: 'Modification groupée',
+    scriptHint: 'Copie un texte d’un endroit à un autre en le transcrivant lettre par lettre : peul latin ⇄ adlam (aa → 𞤢𞥄, ɓ → 𞤩, chiffres, ponctuation). Vérifiez l’aperçu avant d’appliquer ; l’ajami n’est pas transcrit automatiquement (ses usages varient).',
+    convertFrom: 'De', convertTo: 'Vers', direction: 'Conversion', toAdlam: 'Latin → adlam', toLatin: 'Adlam → latin',
+    onlyEmptyText: 'Ne pas remplacer un texte existant', badSlots: 'Choisissez deux endroits différents (les exemples vers des exemples seulement).',
     tabs: {
       replace: 'Rechercher et remplacer',
       field: 'Modifier un champ',
+      script: 'Changer d’écriture',
     },
     scope: 'Portée',
     scopes: {

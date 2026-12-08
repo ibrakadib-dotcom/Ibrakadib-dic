@@ -5,9 +5,10 @@
  */
 
 :root {
-  --font-ui: 'Noto Sans Arabic', system-ui, 'Segoe UI', -apple-system, sans-serif;
-  --font-ar: 'Noto Naskh Arabic', 'Amiri', serif;
-  --font-latin: 'Noto Serif', Georgia, serif;
+  --font-ui: 'Noto Sans Arabic', system-ui, 'Segoe UI', -apple-system, 'Noto Sans Adlam', sans-serif;
+  --font-ar: 'Noto Naskh Arabic', 'Amiri', 'Noto Serif', 'Noto Sans Adlam', serif;
+  --font-latin: 'Noto Serif', Georgia, 'Noto Sans Adlam', serif;
+  --font-adlam: 'Noto Sans Adlam', 'Noto Serif', serif;
   --font-print-ar: 'Amiri', 'Noto Naskh Arabic', serif;
 
   --list-w: 300px;
@@ -63,6 +64,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* scripts: every content field takes its font from its language */
 .script-arabic { font-family: var(--font-ar); font-size: 1.12em; }
 .script-latin { font-family: var(--font-latin); }
+.script-adlam { font-family: var(--font-adlam); font-size: 1.08em; }
+.entry-row .hw:lang(ff-Adlm), .entry-row .gloss:lang(ff-Adlm) { font-family: var(--font-adlam); }
+.headword-input.script-adlam { font-family: var(--font-adlam); font-size: 24px !important; }
 .ipa { font-family: 'Noto Serif', 'Charis SIL', 'Doulos SIL', serif; }
 
 /* ───────── app shell ───────── */
@@ -241,6 +245,17 @@ kbd { font-family: ui-monospace, monospace; font-size: 12px; padding: 2px 6px; b
 .ff-keyboard .key.loan { color: var(--muted); }
 .ff-keyboard .key.shift { font-family: var(--font-ui); min-width: 90px; }
 .ff-keyboard .key.shift.on { background: var(--accent); color: #fff; }
+.adlam-keyboard .key { font-family: var(--font-adlam); font-size: 19px; }
+.adlam-keyboard .key.adlam-letter { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; min-width: 40px; padding-block: 3px; }
+.adlam-keyboard .key .lat { font-family: var(--font-latin); font-size: 11px; color: var(--muted); }
+.adlam-keyboard .key.loan .glyph { color: var(--muted); }
+.adlam-keyboard .key.shift { font-family: var(--font-ui); min-width: 90px; font-size: 14px; }
+.adlam-keyboard .key.shift.on { background: var(--accent); color: #fff; }
+.adlam-keyboard .kb-hint label { font-weight: 600; }
+.ajami-keyboard .key.special { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.ajami-keyboard .key.mark.ajami { border-style: dashed; }
+.kb-custom-edit { display: inline-flex; gap: 6px; align-items: center; }
+.kb-custom-edit input { font-family: var(--font-ar); font-size: 17px; min-width: 240px; }
 .kb-hint { margin: 8px 0 0; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
 .kb-combo b { font-family: var(--font-latin); font-size: 15px; color: var(--text); }
 .kb-head { display: flex; justify-content: space-between; align-items: center; margin-block-end: 6px; font-size: 13px; }

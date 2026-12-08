@@ -67,8 +67,10 @@ export class Project {
     Project.migrate(db);
     const p = new Project(path, db);
     // Sort keys are stored: recompute them when the sorting rules of the app changed.
-    if ((p.metaJson<number>('collation_version') ?? 1) < COLLATION_VERSION) {
+    const version = p.metaJson<number>('collation_version') ?? 1;
+    if (version < COLLATION_VERSION) {
       p.resort();
+      if (version < 3) p.reindexText(); // search text of Adlam changed in version 3
       p.setMetaJson('collation_version', COLLATION_VERSION);
     }
     return p;
@@ -172,6 +174,19 @@ export class Project {
         const input = { headword: String(r.headword), sortAs: String(r.sort_as), root: String(r.root) };
         upd.run(entrySortKey(input, c), entryChapter(input, c), String(r.id));
       }
+    });
+  }
+
+  /** Recompute the normalized search text of every entry (after a change of searchNormalize). */
+  reindexText(): void {
+    const ids = (this.db.prepare('SELECT id FROM entries WHERE deleted_at IS NULL').all() as Row[]).map((r) => String(r.id));
+    this.tx(() => {
+      this.db.exec('DELETE FROM search_fts');
+      for (const r of this.db.prepare('SELECT id, headword FROM entries').all() as Row[])
+        this.db.prepare('UPDATE entries SET headword_plain = ? WHERE id = ?').run(searchNormalize(String(r.headword)), String(r.id));
+      for (const r of this.db.prepare('SELECT id, text FROM translations').all() as Row[])
+        this.db.prepare('UPDATE translations SET text_plain = ? WHERE id = ?').run(searchNormalize(String(r.text)), String(r.id));
+      for (const id of ids) { const doc = this.getEntry(id); if (doc) this.indexEntry(doc); }
     });
   }
 

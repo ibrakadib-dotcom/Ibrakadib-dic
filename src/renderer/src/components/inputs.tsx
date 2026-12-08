@@ -1,7 +1,7 @@
 /** Language-aware inputs: each field takes direction and font from its language. */
 import { forwardRef, useEffect, useRef, type TextareaHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isRtlLanguage } from '@shared/lang/sortKey';
+import { isRtlLanguage, scriptOf } from '@shared/lang/sortKey';
 import type { FieldDef } from '@shared/types';
 import { fieldLabel, optionLabel } from '../lib/labels';
 
@@ -21,7 +21,8 @@ export const TextInput = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
   { value, onChange, lang, placeholder, className = '', multiline, ...rest }, ref,
 ) {
   const dir = lang ? (isRtlLanguage(lang) ? 'rtl' : 'ltr') : 'auto';
-  const cls = `input ${lang ? `script-${isRtlLanguage(lang) ? 'arabic' : 'latin'}` : ''} ${className}`;
+  const script = !lang ? '' : scriptOf(lang) === 'Adlm' ? 'adlam' : isRtlLanguage(lang) ? 'arabic' : 'latin';
+  const cls = `input ${script ? `script-${script}` : ''} ${className}`;
   const common = { value, lang, dir, placeholder, className: cls, spellCheck: true, ...rest };
   if (multiline) {
     return <AutoTextarea {...common} ref={ref as React.Ref<HTMLTextAreaElement>} onChange={(e) => onChange(e.target.value)} />;

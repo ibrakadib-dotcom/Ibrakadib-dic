@@ -49,6 +49,7 @@ export function MenuBar({ runAction }: { runAction: (a: ActionId) => void }) {
       { label: t('menu.find'), action: 'find', disabled: !hasProject },
       { label: t('menu.replace'), action: 'replace', disabled: !hasProject },
       { label: t('menu.bulkField'), action: 'bulkField', disabled: !hasProject },
+      { label: t('menu.bulkScript'), action: 'bulkScript', disabled: !hasProject },
     ] },
     { label: t('menu.entry'), items: [
       { label: t('menu.newEntry'), action: 'newEntry', disabled: !hasProject },

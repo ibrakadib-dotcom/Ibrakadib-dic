@@ -55,8 +55,8 @@ export function availableFamilies(faces: FontFaceInfo[]): FontFamily[] {
 export function fontStack(family: string, script: 'arabic' | 'latin'): string {
   const q = (f: string) => `'${f.replace(/'/g, "\\'")}'`;
   return script === 'arabic'
-    ? `${q(family)}, 'Amiri', 'Noto Naskh Arabic', serif`
-    : `${q(family)}, 'Noto Serif', serif`;
+    ? `${q(family)}, 'Amiri', 'Noto Naskh Arabic', 'Noto Sans Adlam', serif`
+    : `${q(family)}, 'Noto Serif', 'Noto Sans Adlam', serif`;
 }
 
 /** URL of an imported face (served by the main process). */

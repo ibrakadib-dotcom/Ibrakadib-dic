@@ -17,6 +17,11 @@
  *
  * Optionally the definite article «ال» is ignored (the usual convention for
  * alphabetical dictionaries that keep the article in the headword).
+ *
+ * Letters beyond the 28 (Persian, Urdu, and the Ajami letters of African
+ * languages such as Fulfulde, Hausa or Wolof: پ چ ژ گ ٻ ڽ ݧ ڤ …) are letters
+ * of their own, filed right after the letter they are built on (پ after ب),
+ * each with its own chapter.
  */
 import { LEVEL_SEP, latinUnits } from '../latin/collate';
 import {
@@ -42,7 +47,34 @@ export interface ArabicCollateOptions {
   taMarbuta?: TaMarbutaMode;
 }
 
-interface LetterInfo { base: string; variant: number }
+/**
+ * Extended letters: [letter, base letter]. Their order after the base letter is
+ * the order of this list. (Persian ک and ی stay variants of ك and ي below.)
+ */
+const EXTENDED: [string, string][] = [
+  ['پ', 'ب'], ['ٻ', 'ب'], ['ڀ', 'ب'], ['ݐ', 'ب'], ['ࢠ', 'ب'],
+  ['ٹ', 'ت'],
+  ['چ', 'ج'], ['ڃ', 'ج'], ['ڄ', 'ج'], ['ݘ', 'ح'],
+  ['ڈ', 'د'], ['ڊ', 'د'], ['ڎ', 'د'],
+  ['ڑ', 'ر'], ['ڙ', 'ز'], ['ژ', 'ز'],
+  ['ڟ', 'ط'],
+  ['ڠ', 'غ'], ['ݝ', 'ع'],
+  ['ڤ', 'ف'], ['ڢ', 'ف'],
+  ['ڧ', 'ق'], ['ڨ', 'ق'],
+  ['گ', 'ك'], ['ڭ', 'ك'], ['ݣ', 'ك'],
+  ['ڽ', 'ن'], ['ݧ', 'ن'], ['ݨ', 'ن'], ['ں', 'ن'],
+  ['ۆ', 'و'], ['ۋ', 'و'],
+  ['ې', 'ي'], ['ۑ', 'ي'], ['ے', 'ي'],
+];
+const EXTENDED_SUB = new Map<string, { base: string; sub: number }>();
+const SUB_LETTER = new Map<string, string>(); // `${base}${sub}` → letter
+for (const [l, base] of EXTENDED) {
+  const sub = 1 + EXTENDED.filter(([, b]) => b === base).findIndex(([x]) => x === l);
+  EXTENDED_SUB.set(l, { base, sub });
+  SUB_LETTER.set(`${base}${sub}`, l);
+}
+
+interface LetterInfo { base: string; variant: number; sub?: number }
 
 function letterInfo(ch: string, opts: ArabicCollateOptions): LetterInfo | null {
   const alifHamza = opts.hamzaMode === 'alif';
@@ -59,13 +91,22 @@ function letterInfo(ch: string, opts: ArabicCollateOptions): LetterInfo | null {
     case 'ی': return { base: 'ي', variant: 3 }; // Persian yeh
     case 'ک': return { base: 'ك', variant: 1 }; // Persian kaf
     case 'ة': return opts.taMarbuta === 'ha' ? { base: 'ه', variant: 1 } : { base: 'ت', variant: 1 };
-    default:
+    case 'ھ': return { base: 'ه', variant: 2 }; // Urdu heh forms
+    case 'ہ': return { base: 'ه', variant: 3 };
+    default: {
+      const x = EXTENDED_SUB.get(ch);
+      if (x) return { base: x.base, variant: 0, sub: x.sub };
       return (ARABIC_ALPHABET as readonly string[]).includes(ch) ? { base: ch, variant: 0 } : null;
+    }
   }
 }
 
-const ARABIC_LETTER_BASE = 0x40; // 0x40..0x5B : Arabic letters
-const LATIN_LETTER_BASE = 0x80;  // Latin letters inside an Arabic key sort after Arabic
+/** Each of the 28 letters has 16 primary slots: the letter itself, then its extended letters. */
+const ARABIC_LETTER_BASE = 0x100; // 0x100..0x2BF : Arabic letters
+const SLOTS = 16;
+const LATIN_LETTER_BASE = 0x400;  // Latin letters inside an Arabic key sort after Arabic
+const arabicWeight = (base: string, sub = 0) =>
+  String.fromCharCode(ARABIC_LETTER_BASE + ARABIC_ALPHABET.indexOf(base as (typeof ARABIC_ALPHABET)[number]) * SLOTS + sub);
 
 function markWeight(marks: string[]): number {
   let w = 0;
@@ -97,9 +138,8 @@ function arabicUnits(text: string, opts: ArabicCollateOptions): Unit[] {
 
     const info = letterInfo(ch, opts);
     if (info) {
-      const idx = ARABIC_ALPHABET.indexOf(info.base as (typeof ARABIC_ALPHABET)[number]);
       units.push({
-        primary: String.fromCharCode(ARABIC_LETTER_BASE + idx),
+        primary: arabicWeight(info.base, info.sub),
         secondary: info.variant,
         tertiary: markWeight(marks),
       });
@@ -147,10 +187,13 @@ export function arabicPrimaryKey(text: string, opts: ArabicCollateOptions = {}):
 /** The chapter letter (باب) an Arabic headword is filed under, e.g. «أ», «ب». */
 export function arabicChapter(headword: string, opts: ArabicCollateOptions = {}): string {
   const first = arabicUnits(opts.ignoreArticle ? stripArticle(headword) : headword, opts)
-    .find((u) => u.primary.charCodeAt(0) >= ARABIC_LETTER_BASE && u.primary.charCodeAt(0) < ARABIC_LETTER_BASE + 28);
+    .find((u) => u.primary.charCodeAt(0) >= ARABIC_LETTER_BASE && u.primary.charCodeAt(0) < ARABIC_LETTER_BASE + 28 * SLOTS);
   if (!first) return '#';
-  const base = ARABIC_ALPHABET[first.primary.charCodeAt(0) - ARABIC_LETTER_BASE];
-  return CHAPTER_LABEL[base] ?? base;
+  const w = first.primary.charCodeAt(0) - ARABIC_LETTER_BASE;
+  const base = ARABIC_ALPHABET[Math.floor(w / SLOTS)];
+  const sub = w % SLOTS;
+  // An extended letter (پ, ٻ…) has a chapter of its own.
+  return sub ? SUB_LETTER.get(`${base}${sub}`) ?? base : CHAPTER_LABEL[base] ?? base;
 }
 
 /** Compare two Arabic headwords directly (convenience for tests and UI). */

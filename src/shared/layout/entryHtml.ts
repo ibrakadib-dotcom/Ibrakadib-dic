@@ -10,7 +10,7 @@
 import type { EntryDoc, EntryImage, FieldDef } from '../types';
 import { formatNumber, type NumeralStyle } from '../lang/numerals';
 import { formatRoot } from '../lang/arabic/root';
-import { isRtlLanguage } from '../lang/sortKey';
+import { isRtlLanguage, listSep, scriptOf } from '../lang/sortKey';
 import { CONTENT_STRINGS, metaLangFor } from '../i18n/content';
 
 export type RunClass =
@@ -50,7 +50,7 @@ export function makeRenderContext(opts: {
   const s = CONTENT_STRINGS[meta];
   return {
     ...opts,
-    numerals: opts.numerals ?? (opts.sourceLang === 'ar' ? 'arabic-indic' : 'western'),
+    numerals: opts.numerals ?? (opts.sourceLang === 'ar' ? 'arabic-indic' : scriptOf(opts.sourceLang) === 'Adlm' ? 'adlam' : 'western'),
     optionLabel: (key, code) => s.options[key]?.[code] ?? code,
     relationLabel: (type) => s.relationTypes[type] ?? type,
     fieldLabel: (f) => f.labels[meta] || f.labels.en || f.labels.ar || f.key,
@@ -77,8 +77,8 @@ function fieldValues(f: FieldDef, raw: string, ctx: RenderContext): string[] {
 export function entryRuns(e: EntryDoc, ctx: RenderContext): Run[] {
   const src = ctx.sourceLang;
   const rtl = isRtlLanguage(src);
-  const comma = rtl ? '، ' : ', ';
-  const semi = rtl ? '؛ ' : '; ';
+  const comma = listSep(src);
+  const semi = scriptOf(src) === 'Adlm' ? '⁏ ' : rtl ? '؛ ' : '; ';
   const visible = (level: 'entry' | 'sense') => ctx.fields.filter((f) => f.visible && f.level === level);
   const out: Run[] = [];
   const sp = () => out.push({ t: ' ', cls: 'sep' });
@@ -114,7 +114,7 @@ export function entryRuns(e: EntryDoc, ctx: RenderContext): Run[] {
       const trs = s.translations.filter((t) => t.lang === lang && t.text.trim()).map((t) => t.text.trim());
       if (!trs.length) continue;
       if (!firstLang) out.push({ t: ' | ', cls: 'langsep' }); else sp();
-      out.push({ t: trs.join(isRtlLanguage(lang) ? '، ' : ', '), cls: 'tr', lang });
+      out.push({ t: trs.join(listSep(lang)), cls: 'tr', lang });
       firstLang = false;
     }
     for (const x of s.examples) {

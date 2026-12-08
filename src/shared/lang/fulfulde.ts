@@ -51,6 +51,25 @@ export const FF_POSTFIX_HELP: [keys: string, result: string][] = [
   ['b ;', 'ɓ'], ['d ;', 'ɗ'], ['y ;', 'ƴ'], ['n ;', 'ɲ'], ['n ; ;', 'ŋ'], ['n ; ; ;', 'ñ'],
 ];
 
-/** Instruction given to AI models writing Fulfulde. */
-export const FF_AI_NOTE = 'Write Fula (Fulfulde/Pular) in the standard Latin orthography with the letters ɓ ɗ ɲ ŋ ƴ '
-  + '(not b\' d\' ny ng \'y), long vowels doubled (aa ee ii oo uu) and geminate consonants doubled; never use Ajami or Adlam script.';
+/** Script a Fulfulde language code is written in ('ff', 'ff-Latn' → Latn). Null when the code is not Fulfulde. */
+export function ffScript(code: string): 'Latn' | 'Adlm' | 'Arab' | null {
+  const [base, ...rest] = code.split('-');
+  if (base.toLowerCase() !== 'ff') return null;
+  const s = rest.find((p) => /^[A-Za-z]{4}$/.test(p))?.toLowerCase();
+  return s === 'adlm' ? 'Adlm' : s === 'arab' ? 'Arab' : 'Latn';
+}
+
+/** Instruction given to AI models writing Fulfulde, per script. */
+export const FF_AI_NOTES: Record<'Latn' | 'Adlm' | 'Arab', string> = {
+  Latn: 'Write Fula (Fulfulde/Pular) in the standard Latin orthography with the letters ɓ ɗ ɲ ŋ ƴ '
+    + '(not b\' d\' ny ng \'y), long vowels doubled (aa ee ii oo uu) and geminate consonants doubled; never use Ajami or Adlam script there.',
+  Adlm: 'Write Fula (Fulfulde/Pular) marked ff-Adlm in the Adlam script (𞤀𞤣𞤤𞤢𞤥, right to left): small letters except at the start '
+    + 'of sentences and names, long vowels with the lengthener (𞤢𞥄, 𞤫𞥅…), geminate consonants with 𞥆, Adlam punctuation ⹁ ⁏ ؟ and digits 𞥑𞥒𞥓.',
+  Arab: 'Write Fula (Fulfulde/Pular) marked ff-Arab in Ajami (Arabic script) with full vowel marks (tashkil), '
+    + 'following the spelling already used in the entry; do not transliterate into Latin.',
+};
+
+/** Fula notes for the languages of a dictionary (one per script used). */
+export function ffAiNotes(codes: string[]): string[] {
+  return [...new Set(codes.map(ffScript).filter((x): x is 'Latn' | 'Adlm' | 'Arab' => !!x))].map((s) => FF_AI_NOTES[s]);
+}

@@ -1,7 +1,7 @@
 {
   "name": "lexicon-studio",
   "productName": "Lexicon Studio",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "صانع المعاجم — تأليف المعاجم الثنائية والثلاثية اللغة وتنسيقها وإخراجها",
   "main": "out/main/index.js",
   "license": "UNLICENSED",
@@ -15,7 +15,7 @@
     "dist:win": "npm run build && electron-builder --win",
     "dist:mac": "npm run build && electron-builder --mac",
     "dist:linux": "npm run build && electron-builder --linux",
-    "test:e2e": "npm run build && node tests/e2e/smoke.mjs && node tests/e2e/layout.mjs && node tests/e2e/design.mjs && node tests/e2e/import.mjs && node tests/e2e/pro.mjs && node tests/e2e/fulfulde.mjs"
+    "test:e2e": "npm run build && node tests/e2e/smoke.mjs && node tests/e2e/layout.mjs && node tests/e2e/design.mjs && node tests/e2e/import.mjs && node tests/e2e/pro.mjs && node tests/e2e/fulfulde.mjs && node tests/e2e/scripts.mjs"
   },
   "devDependencies": {
     "@fontsource/amiri": "^5.3.1",
@@ -48,6 +48,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
+    "@fontsource/noto-sans-adlam": "^5.3.1",
     "docx": "^9.16.2",
     "fflate": "^0.8.4"
   }

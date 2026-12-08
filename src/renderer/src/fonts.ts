@@ -10,6 +10,8 @@ import '@fontsource/noto-serif/700.css';
 import '@fontsource/noto-serif/400-italic.css';
 import '@fontsource/scheherazade-new/400.css';
 import '@fontsource/scheherazade-new/700.css';
+import '@fontsource/noto-sans-adlam/400.css';
+import '@fontsource/noto-sans-adlam/700.css';
 import { fontUrl, type FontFaceInfo } from '@shared/fonts/registry';
 
 const registered = new Map<string, FontFace>();
@@ -47,5 +49,5 @@ export async function loadPrintFonts(families: string[]): Promise<void> {
 /** Every family a layout may use (body fonts, style overrides, fallbacks). */
 export function bookFamilies(layout: { fonts: { arabic: string; latin: string }; styles: Record<string, { font?: string } | undefined> }): string[] {
   return [...new Set([layout.fonts.arabic, layout.fonts.latin, ...Object.values(layout.styles).map((s) => s?.font ?? ''),
-    'Amiri', 'Noto Naskh Arabic', 'Noto Serif'].filter(Boolean))];
+    'Amiri', 'Noto Naskh Arabic', 'Noto Serif', 'Noto Sans Adlam'].filter(Boolean))];
 }

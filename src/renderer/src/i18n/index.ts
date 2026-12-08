@@ -8,7 +8,7 @@ import fr from './fr';
 export type UiLang = 'ar' | 'fr' | 'en';
 export const UI_LANGS: UiLang[] = ['ar', 'fr', 'en'];
 /** Languages offered for dictionary content (not the UI). */
-export const CONTENT_LANGS = ['ar', 'fr', 'en', 'ff', 'es', 'de', 'it', 'tr', 'fa', 'ur', 'ru', 'zh'] as const;
+export const CONTENT_LANGS = ['ar', 'fr', 'en', 'ff', 'ff-Adlm', 'ff-Arab', 'es', 'de', 'it', 'tr', 'fa', 'ur', 'ru', 'zh'] as const;
 
 export function initialUiLang(): UiLang {
   const saved = localStorage.getItem('ui.lang') as UiLang | null;

@@ -1,11 +1,16 @@
 /** Number formatting for page and sense numbering. */
 
-export type NumeralStyle = 'western' | 'arabic-indic' | 'roman' | 'roman-upper' | 'abjad';
+export type NumeralStyle = 'western' | 'arabic-indic' | 'adlam' | 'roman' | 'roman-upper' | 'abjad';
 
 const ARABIC_INDIC = '٠١٢٣٤٥٦٧٨٩';
 
 export function toArabicIndic(n: number): string {
   return String(n).replace(/[0-9]/g, (d) => ARABIC_INDIC[Number(d)]);
+}
+
+/** Adlam digits (𞥐…𞥙), written left to right inside right-to-left text like Arabic digits. */
+export function toAdlamDigits(n: number): string {
+  return String(n).replace(/[0-9]/g, (d) => String.fromCodePoint(0x1e950 + Number(d)));
 }
 
 export function toRoman(n: number): string {
@@ -35,6 +40,7 @@ export function toAbjad(n: number): string {
 export function formatNumber(n: number, style: NumeralStyle): string {
   switch (style) {
     case 'arabic-indic': return toArabicIndic(n);
+    case 'adlam': return toAdlamDigits(n);
     case 'roman': return toRoman(n);
     case 'roman-upper': return toRoman(n).toUpperCase();
     case 'abjad': return toAbjad(n);

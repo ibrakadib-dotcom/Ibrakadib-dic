@@ -87,6 +87,7 @@ export function App() {
       case 'importData': if (s.info) s.setDialog('import'); break;
       case 'replace': if (s.info) s.setDialog('replace'); break;
       case 'bulkField': if (s.info) s.setDialog('bulkField'); break;
+      case 'bulkScript': if (s.info) s.setDialog('bulkScript'); break;
       case 'aiSettings': s.setDialog('aiSettings'); break;
       case 'aiBatch': if (s.info) s.setDialog('aiBatch'); break;
       case 'aiReview': if (s.info) s.setDialog('aiReview'); break;
@@ -134,7 +135,7 @@ export function App() {
         'project.new': 'newProject', 'project.open': 'openProject', 'entry.new': 'newEntry',
         'book.layout': 'layout', 'book.frontMatter': 'frontMatter', 'book.preview': 'bookPreview', 'book.export': 'exportBook',
         'book.fonts': 'fonts', 'book.templates': 'templates', 'book.cover': 'cover',
-        'file.import': 'importData', 'edit.replace': 'replace', 'edit.bulkField': 'bulkField',
+        'file.import': 'importData', 'edit.replace': 'replace', 'edit.bulkField': 'bulkField', 'edit.bulkScript': 'bulkScript',
         'file.share': 'shareExport', 'file.merge': 'mergeWork', 'file.backups': 'backups', 'entry.history': 'history',
         'tools.aiBatch': 'aiBatch', 'tools.aiReview': 'aiReview', 'tools.aiSettings': 'aiSettings',
       };
@@ -180,6 +181,7 @@ export function App() {
       {dialog === 'import' && info && <ImportDialog />}
       {dialog === 'replace' && info && <BulkEditDialog initialTab="replace" />}
       {dialog === 'bulkField' && info && <BulkEditDialog initialTab="field" />}
+      {dialog === 'bulkScript' && info && <BulkEditDialog initialTab="script" />}
       {dialog === 'aiSettings' && <AiSettingsDialog />}
       {dialog === 'aiBatch' && info && <AiBatchDialog />}
       {dialog === 'aiReview' && info && <AiBatchDialog initialTab="review" />}
@@ -188,7 +190,7 @@ export function App() {
       {dialog === 'merge' && info && <MergeDialog />}
       {dialog === 'about' && (
         <Modal title={t('menu.about')} onClose={() => useApp.getState().setDialog(null)}>
-          <p><strong>{t('app.name')}</strong> — Lexicon Studio 1.1.0</p>
+          <p><strong>{t('app.name')}</strong> — Lexicon Studio 1.2.0</p>
           <p>{t('app.tagline')}</p>
           <p className="muted">Fonts: Amiri, Scheherazade New, Noto Naskh Arabic, Noto Sans Arabic, Noto Serif — SIL Open Font License.</p>
         </Modal>

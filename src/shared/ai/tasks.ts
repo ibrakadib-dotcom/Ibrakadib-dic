@@ -13,7 +13,7 @@
  *   s<i>.ex+                                    a new example (after = JSON {lang: text})
  *   rel+:<type>                                 a new synonym / antonym (after = text)
  */
-import { FF_AI_NOTE } from '../lang/fulfulde';
+import { ffAiNotes, ffScript } from '../lang/fulfulde';
 import { emptySense, newId, sourceLanguage, targetLanguages, type EntryDoc, type FieldDef, type ProjectSettings, type RelationType } from '../types';
 
 export type AiTask = 'translate' | 'examples' | 'synonyms' | 'morphology' | 'pronunciation' | 'definition' | 'diacritize' | 'review';
@@ -57,7 +57,8 @@ const MARKS = /[ؐ-ًؚ-ٰٟۖ-ۭـ]/g;
 export const stripMarks = (s: string) => s.replace(MARKS, '');
 
 export function languageName(code: string): string {
-  if (code.split('-')[0] === 'ff') return 'Fula (Fulfulde / Pular)';
+  const ff = ffScript(code);
+  if (ff) return ff === 'Adlm' ? 'Fula in Adlam script' : ff === 'Arab' ? 'Fula in Ajami (Arabic script)' : 'Fula (Fulfulde / Pular)';
   try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code; } catch { return code; }
 }
 
@@ -127,7 +128,7 @@ export function buildRequest(task: AiTask, doc: EntryDoc, ctx: AiContext): AiReq
   const system = `You are an expert lexicographer helping to write a ${[src, ...targetLanguages(ctx.settings)].map(languageName).join('–')} dictionary${title}.
 Headwords are in ${languageName(src)}. Answer only with JSON that follows the given schema. Be accurate and concise; when unsure, leave a value empty rather than guess.
 Your answer is a suggestion that the author reviews before anything is written to the dictionary.${
-    [src, ...targetLanguages(ctx.settings)].some((l) => l.split('-')[0] === 'ff') ? `\n${FF_AI_NOTE}` : ''}`;
+    ffAiNotes([src, ...targetLanguages(ctx.settings)]).map((n) => `\n${n}`).join('')}`;
   const user = `${INSTRUCTIONS[task]({ src, tgt, doc, ctx })}
 
 Entry:

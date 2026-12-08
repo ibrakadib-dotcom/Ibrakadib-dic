@@ -2,6 +2,7 @@
  * Page layout settings (paper, margins, columns, typography, running heads,
  * numbering, footnotes, thumb index) with a live sample page.
  */
+import { ffScript } from '@shared/lang/fulfulde';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EntryDoc, MediaInfo } from '@shared/types';
@@ -16,7 +17,7 @@ import { PagedBook } from '../book/PagedBook';
 import { Modal } from './Modal';
 
 type Tab = 'page' | 'text' | 'styles' | 'heads' | 'notes';
-const NUMERALS: NumeralStyle[] = ['western', 'arabic-indic', 'roman', 'roman-upper', 'abjad'];
+const NUMERALS: NumeralStyle[] = ['western', 'arabic-indic', 'adlam', 'roman', 'roman-upper', 'abjad'];
 const SAMPLE = 40;
 
 /** Numeric input bound to a number, with min/max/step. */
@@ -44,7 +45,7 @@ export function LayoutDialog() {
   const set = <K extends keyof LayoutSettings>(k: K, v: LayoutSettings[K]) => setL((p) => ({ ...p, [k]: v }));
   const families = availableFamilies(info.fonts);
   // Fulfulde needs ɓ ɗ ŋ ɲ ƴ: warn when the Latin font cannot show them.
-  const usesAfricanLatin = info.settings.languages.some((x) => x.code.split('-')[0] === 'ff');
+  const usesAfricanLatin = info.settings.languages.some((x) => ffScript(x.code) === 'Latn');
   const setStyle = (k: TextStyleKey, patch: Partial<TextStyle>) => setL((p) => {
     const next: TextStyle = { ...p.styles[k], ...patch };
     (Object.keys(next) as (keyof TextStyle)[]).forEach((x) => { if (next[x] === undefined || next[x] === '') delete next[x]; });

@@ -12,7 +12,7 @@ export type ActionId =
   | 'toggleKeyboard' | 'togglePreview' | 'toggleTheme' | 'quality' | 'stats' | 'settings'
   | 'newProject' | 'openProject' | 'statusDraft' | 'statusReview' | 'statusApproved'
   | 'layout' | 'frontMatter' | 'bookPreview' | 'exportBook' | 'fonts' | 'templates' | 'cover'
-  | 'importData' | 'replace' | 'bulkField'
+  | 'importData' | 'replace' | 'bulkField' | 'bulkScript'
   | 'aiBatch' | 'aiReview' | 'aiSettings' | 'history' | 'backups' | 'shareExport' | 'mergeWork';
 
 export const DEFAULT_SHORTCUTS: Record<ActionId, string> = {
@@ -45,6 +45,7 @@ export const DEFAULT_SHORTCUTS: Record<ActionId, string> = {
   importData: 'Mod+I',
   replace: 'Mod+Alt+F',
   bulkField: 'Mod+Shift+E',
+  bulkScript: '',
   aiBatch: 'F9',
   aiReview: 'Shift+F9',
   aiSettings: '',

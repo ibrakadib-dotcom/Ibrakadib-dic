@@ -5,7 +5,7 @@ const en: Strings = {
   app: { name: 'Lexicon Studio', tagline: 'Write, typeset and publish bilingual and trilingual dictionaries' },
   menu: {
     shareExport: 'Save a copy for another editor…', mergeWork: 'Merge work from a copy…', backups: 'Backups…', history: 'Entry history…', aiBatch: 'AI on many entries…', aiReview: 'Review AI suggestions…', aiSettings: 'AI settings…',
-    import: 'Import from Excel, CSV or Word…', replace: 'Find and Replace…', bulkField: 'Edit a Field in Many Entries…',
+    import: 'Import from Excel, CSV or Word…', replace: 'Find and Replace…', bulkScript: 'Change Script (Latin ⇄ Adlam)…', bulkField: 'Edit a Field in Many Entries…',
     fonts: 'Fonts…', templates: 'Layout Templates…', cover: 'Cover…',
     book: 'Book', layout: 'Page Layout…', frontMatter: 'Front Matter & Indexes…', bookPreview: 'Book Preview', export: 'Export…',
     file: 'File', edit: 'Edit', entry: 'Entry', view: 'View', tools: 'Tools', help: 'Help',
@@ -60,7 +60,7 @@ const en: Strings = {
     addField: 'Add custom field', fieldLabel: 'Field name', options: 'Options (comma-separated)', builtin: 'Built-in',
     resortNote: 'Changing the sort order re-sorts the whole dictionary.',
   },
-  languages: { ar: 'Arabic', fr: 'French', en: 'English', ff: 'Fula (Pular, Fulfulde)', es: 'Spanish', de: 'German', it: 'Italian', tr: 'Turkish', fa: 'Persian', ur: 'Urdu', ru: 'Russian', zh: 'Chinese' },
+  languages: { ar: 'Arabic', fr: 'French', en: 'English', ff: 'Fula (Pular, Fulfulde)', 'ff-Adlm': 'Fula in Adlam', 'ff-Arab': 'Fula in Ajami (Arabic script)', es: 'Spanish', de: 'German', it: 'Italian', tr: 'Turkish', fa: 'Persian', ur: 'Urdu', ru: 'Russian', zh: 'Chinese' },
   options: CONTENT_STRINGS.en.options,
   quality: {
     title: 'Quality report', none: 'No problems found. 👍', count: '{{n}} warning(s)',
@@ -74,8 +74,11 @@ const en: Strings = {
   statusbar: { saved: 'Auto-saved {{t}}', saving: 'Saving…', entries: '{{n}} entries', shown: 'Showing {{n}} of {{t}}', error: 'Save error: {{e}}' },
   keyboard: {
     title: 'Keyboard', close: 'Close', marks: 'Vowel marks', hamza: 'Hamza', punct: 'Punctuation', letters: 'Letters',
-    layouts: { ar: 'Arabic', ff: 'Fula' }, shift: 'Capitals', loan: 'Loanwords',
+    layouts: { ar: 'Arabic', ff: 'Fula', adlm: 'Adlam', ajami: 'Ajami' }, shift: 'Capitals', loan: 'Loanwords',
     ffTyping: 'On your own keyboard, in Fula fields: type the letter, then ;',
+    digits: 'Digits', extended: 'Extended letters', custom: 'My letters', customEmpty: 'No letters yet: add the ones your tradition uses.',
+    customEdit: 'Edit…', customSave: 'Save', customPlaceholder: 'Paste the letters here, separated by spaces',
+    adlamPhonetic: 'Type with Latin letters', adlamPhoneticHelp: 'In Adlam fields: a → 𞤢, aa → 𞤢𞥄, b; → 𞤩, n;; → 𞤽, digits → 𞥑𞥒𞥓. Untick to use your system’s Adlam keyboard.',
   },
   book: {
     paginating: 'Paginating…', layout: 'Page layout', preview: 'Book preview', pages: '{{n}} pages', goTo: 'Go to page',
@@ -101,7 +104,7 @@ const en: Strings = {
     bodyOnRecto: 'Dictionary starts on a right-hand (odd) page', numbering: 'Page numbering', folio: 'Page number position',
     folioBottom: 'Bottom of page', folioTop: 'In the running head', startAt: 'Body starts at page',
     bodyNumerals: 'Body numerals', frontNumerals: 'Front matter numerals',
-    numerals: { western: 'Western 1 2 3', 'arabic-indic': 'Arabic-Indic ١ ٢ ٣', roman: 'Roman i ii iii', 'roman-upper': 'Roman I II III', abjad: 'Abjad أ ب ج' },
+    numerals: { western: 'Western 1 2 3', 'arabic-indic': 'Arabic-Indic ١ ٢ ٣', adlam: 'Adlam 𞥑 𞥒 𞥓', roman: 'Roman i ii iii', 'roman-upper': 'Roman I II III', abjad: 'Abjad أ ب ج' },
     footnotes: 'Footnote numbering', footnotesPage: 'Restart at 1 on each page', footnotesGlobal: 'Continuous through the book',
     pdf: 'Print-ready PDF', cropMarks: 'Crop marks', bleed: 'Bleed', noSample: 'Add entries to see a sample page.',
   },
@@ -268,9 +271,13 @@ const en: Strings = {
   },
   bulk: {
     title: 'Bulk edit',
+    scriptHint: 'Copies text from one place to another, transcribed letter by letter: Latin Fula ⇄ Adlam (aa → 𞤢𞥄, ɓ → 𞤩, digits, punctuation). Check the preview before applying; Ajami is not transcribed automatically (its conventions vary).',
+    convertFrom: 'From', convertTo: 'To', direction: 'Conversion', toAdlam: 'Latin → Adlam', toLatin: 'Adlam → Latin',
+    onlyEmptyText: 'Do not overwrite existing text', badSlots: 'Pick two different places (examples go to examples only).',
     tabs: {
       replace: 'Find and replace',
       field: 'Edit a field',
+      script: 'Change script',
     },
     scope: 'Scope',
     scopes: {

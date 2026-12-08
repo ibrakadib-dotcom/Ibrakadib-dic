@@ -1,20 +1,21 @@
 /**
- * Bulk editing: find & replace across entries, or set one field on many
- * entries at once. Changes are previewed first and applied as one undo step.
+ * Bulk editing: find & replace across entries, set one field on many
+ * entries at once, or write a text in another script (Latin ⇄ Adlam). Changes are previewed first and applied as one undo step.
  */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  REPLACE_TARGETS, buildMatcher, defaultFindOptions, replaceInEntry, setFieldInEntry,
-  type FindOptions, type Hit, type ReplaceTarget, type SetFieldSpec,
+  REPLACE_TARGETS, buildMatcher, canConvert, convertScriptInEntry, defaultFindOptions, replaceInEntry, setFieldInEntry,
+  type ConvertSpec, type FindOptions, type Hit, type ReplaceTarget, type SetFieldSpec,
 } from '@shared/bulk';
+import { scriptOf } from '@shared/lang/sortKey';
 import { ENTRY_STATUSES, sourceLanguage, targetLanguages, type EntryDoc } from '@shared/types';
 import { api } from '../../lib/api';
 import { fieldLabel, langName, optionLabel } from '../../lib/labels';
 import { useApp } from '../../stores/app';
 import { Modal } from './Modal';
 
-type Tab = 'replace' | 'field';
+type Tab = 'replace' | 'field' | 'script';
 type Scope = 'all' | 'filtered' | 'chapter';
 const PREVIEW_LIMIT = 300;
 
@@ -29,6 +30,8 @@ export function BulkEditDialog({ initialTab = 'replace' }: { initialTab?: Tab })
   const [chapter, setChapter] = useState(entries[0]?.chapter ?? '');
   const [fo, setFo] = useState<FindOptions>(defaultFindOptions());
   const [spec, setSpec] = useState<SetFieldSpec>({ target: 'status', value: 'review', mode: 'set', onlyEmpty: false });
+  const [conv, setConvState] = useState<ConvertSpec>(() => defaultConvert(info.settings.languages.map((l) => l.code)));
+  const setConv = (patch: Partial<ConvertSpec>) => { setConvState((c) => ({ ...c, ...patch })); setPreview(null); };
   const [preview, setPreview] = useState<{ docs: EntryDoc[]; hits: Hit[]; entries: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -56,6 +59,9 @@ export function BulkEditDialog({ initialTab = 'replace' }: { initialTab?: Tab })
         if (tab === 'replace') {
           if (!(matcher instanceof RegExp)) break;
           const r = replaceInEntry(d, matcher, fo, info.fields);
+          if (r.doc) { changed.push(r.doc); hits.push(...r.hits); }
+        } else if (tab === 'script') {
+          const r = convertScriptInEntry(d, conv, info.fields);
           if (r.doc) { changed.push(r.doc); hits.push(...r.hits); }
         } else {
           const n = setFieldInEntry(d, spec, info.fields);
@@ -97,7 +103,16 @@ export function BulkEditDialog({ initialTab = 'replace' }: { initialTab?: Tab })
   })();
 
   const err = tab === 'replace' && matcher && !(matcher instanceof RegExp) ? matcher.error : '';
-  const canRun = tab === 'replace' ? matcher instanceof RegExp && fo.targets.length > 0 : spec.mode === 'clear' || spec.value !== '';
+  const canRun = tab === 'replace' ? matcher instanceof RegExp && fo.targets.length > 0
+    : tab === 'script' ? canConvert(conv, info.fields)
+      : spec.mode === 'clear' || spec.value !== '';
+  // Places a text can be converted from / to.
+  const slots: [string, string][] = [
+    ['headword', t('bulk.targets.headword')],
+    ...langs.slice(1).map((l): [string, string] => [`tr:${l}`, `${t('bulk.targets.translation')} — ${langName(t, l)}`]),
+    ...langs.map((l): [string, string] => [`ex:${l}`, `${t('bulk.targets.example')} — ${langName(t, l)}`]),
+    ...info.fields.filter((f) => f.type === 'text').map((f): [string, string] => [`field:${f.key}`, fieldLabel(f, lang)]),
+  ];
 
   return (
     <Modal wide title={t('bulk.title')} onClose={close}
@@ -110,7 +125,7 @@ export function BulkEditDialog({ initialTab = 'replace' }: { initialTab?: Tab })
           {t('bulk.apply', { n: preview?.entries ?? 0 })}</button>
       </>}>
       <div className="tabs" role="tablist">
-        {(['replace', 'field'] as Tab[]).map((k) => (
+        {(['replace', 'field', 'script'] as Tab[]).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); setPreview(null); }}>{t(`bulk.tabs.${k}`)}</button>
         ))}
       </div>
@@ -175,12 +190,29 @@ export function BulkEditDialog({ initialTab = 'replace' }: { initialTab?: Tab })
           </div>
         )}
 
+        {tab === 'script' && (<>
+          <p className="muted small">{t('bulk.scriptHint')}</p>
+          <div className="row wrap">
+            <label className="field"><span className="field-label">{t('bulk.convertFrom')}</span>
+              <select className="input" value={conv.from} onChange={(e) => setConv({ from: e.target.value })}>
+                {slots.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+            <label className="field"><span className="field-label">{t('bulk.direction')}</span>
+              <select className="input" value={conv.direction} onChange={(e) => setConv({ direction: e.target.value as ConvertSpec['direction'] })}>
+                <option value="toAdlam">{t('bulk.toAdlam')}</option><option value="toLatin">{t('bulk.toLatin')}</option></select></label>
+            <label className="field"><span className="field-label">{t('bulk.convertTo')}</span>
+              <select className="input" value={conv.to} onChange={(e) => setConv({ to: e.target.value })}>
+                {slots.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+            <label className="check"><input type="checkbox" checked={conv.onlyEmpty} onChange={(e) => setConv({ onlyEmpty: e.target.checked })} /> {t('bulk.onlyEmptyText')}</label>
+          </div>
+          {!canConvert(conv, info.fields) && <p className="err">{t('bulk.badSlots')}</p>}
+        </>)}
+
         {preview && (
           <div className="bulk-preview">
-            <p className={preview.entries ? 'ok' : 'muted'}>{tab === 'replace'
+            <p className={preview.entries ? 'ok' : 'muted'}>{tab !== 'field'
               ? t('bulk.found', { hits: preview.hits.length, n: preview.entries })
               : t('bulk.willChange', { n: preview.entries })}</p>
-            {tab === 'replace' && (
+            {tab !== 'field' && (
               <table className="hits">
                 <tbody>
                   {preview.hits.slice(0, PREVIEW_LIMIT).map((h, i) => (
@@ -200,6 +232,16 @@ export function BulkEditDialog({ initialTab = 'replace' }: { initialTab?: Tab })
       </div>
     </Modal>
   );
+}
+
+/** Default conversion: the first Latin Fula language into the first Adlam one (or the headword into itself). */
+function defaultConvert(codes: string[]): ConvertSpec {
+  const src = codes[0] ?? '';
+  const adlam = codes.find((c) => scriptOf(c) === 'Adlm');
+  const latin = codes.find((c) => c.split('-')[0] === 'ff' && !scriptOf(c));
+  const slot = (c: string | undefined) => (!c ? 'headword' : c === src ? 'headword' : `tr:${c}`);
+  if (adlam && latin) return { from: slot(latin), to: slot(adlam), direction: 'toAdlam', onlyEmpty: true };
+  return { from: 'headword', to: codes[1] ? `tr:${codes[1]}` : 'headword', direction: 'toAdlam', onlyEmpty: true };
 }
 
 function whereLabel(where: string, t: (k: string, o?: Record<string, unknown>) => string): string {

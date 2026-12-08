@@ -6,7 +6,7 @@
 import type { EntryDoc, MediaInfo, ProjectSettings } from '../types';
 import { sourceLanguage, targetLanguages } from '../types';
 import type { FieldDef } from '../types';
-import { isRtlLanguage } from '../lang/sortKey';
+import { isRtlLanguage, listSep } from '../lang/sortKey';
 import { formatNumber, type NumeralStyle } from '../lang/numerals';
 import { CONTENT_STRINGS, fill, metaLangFor } from '../i18n/content';
 import { dirOf, entryRuns, escapeHtml, makeRenderContext, renderFigureHtml, runsToHtml, type RenderContext } from './entryHtml';
@@ -181,7 +181,7 @@ export function buildPlan(input: PlanInput): Plan {
         }
         const refs = it.refs.map((r) =>
           `<span class="lx-ixref" lang="${src}" dir="${bookDir}">${escapeHtml(r.headword)}${r.homonymNo ? `<sup>${formatNumber(r.homonymNo, ctx.numerals)}</sup>` : ''}</span>`
-          + ` <span class="lx-pg" data-entry="${escapeHtml(r.entryId)}"></span>`).join(isRtlLanguage(src) ? '، ' : ', ');
+          + ` <span class="lx-pg" data-entry="${escapeHtml(r.entryId)}"></span>`).join(listSep(src));
         blocks.push({
           kind: 'index', guide: it.text, chapter: it.chapter,
           html: `<p class="lx-ix" lang="${lang}" dir="${dirOf(lang)}"><span class="lx-ixw">${escapeHtml(it.text)}</span> ${refs}</p>`,
@@ -237,7 +237,7 @@ function symbolsBlocks(input: PlanInput, ctx: RenderContext, src: string): Block
   const blocks: Block[] = [heading(S.symbols, src, 'sec:symbols'), { kind: 'para', atomic: true, html: table }];
   if (used.size) {
     blocks.push({ kind: 'para', atomic: true, html: `<h3 class="lx-subheading" lang="${src}" dir="${dir}">${escapeHtml(S.labels)}</h3>` });
-    blocks.push({ kind: 'para', html: `<p class="lx-para" lang="${src}" dir="${dir}">${[...used].sort().map(escapeHtml).join(isRtlLanguage(src) ? '، ' : ', ')}</p>` });
+    blocks.push({ kind: 'para', html: `<p class="lx-para" lang="${src}" dir="${dir}">${[...used].sort().map(escapeHtml).join(listSep(src))}</p>` });
   }
   return blocks;
 }

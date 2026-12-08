@@ -15,6 +15,7 @@ import { dirOf, entryRuns, escapeHtml, makeRenderContext, runsToHtml } from '@sh
 import { buildReverseIndex } from '@shared/layout/reverseIndex';
 import { isValidIsbn } from '@shared/layout/settings';
 import { formatNumber } from '@shared/lang/numerals';
+import { scriptOf } from '@shared/lang/sortKey';
 import { sourceLanguage, targetLanguages, newId, type EntryDoc } from '@shared/types';
 import type { PrintJob } from '@shared/layout/job';
 import type { FontFaceInfo } from '@shared/fonts/registry';
@@ -22,6 +23,7 @@ import type { FontFaceInfo } from '@shared/fonts/registry';
 const e = escapeHtml;
 
 const SUBSET_RANGES: Record<string, string> = {
+  adlam: 'U+061F, U+0640, U+2015, U+201B, U+2020-2021, U+2030, U+204F, U+25CC, U+2E28-2E29, U+2E41, U+1E900-1E95F',
   arabic: 'U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF',
   latin: 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
   'latin-ext': 'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF',
@@ -33,7 +35,7 @@ interface FontFile { family: string; weight: number; style: string; range?: stri
 function bundledFontFiles(family: string, assetsDir: string): FontFile[] {
   if (!existsSync(assetsDir)) return [];
   const slug = family.toLowerCase().replace(/\s+/g, '-');
-  const re = new RegExp(`^${slug}-(arabic|latin|latin-ext)-(\\d{3})-(normal|italic)-[^.]+\\.woff$`);
+  const re = new RegExp(`^${slug}-(adlam|arabic|latin|latin-ext)-(\\d{3})-(normal|italic)-[^.]+\\.woff$`);
   return readdirSync(assetsDir).flatMap((f): FontFile[] => {
     const m = f.match(re);
     if (!m) return [];
@@ -75,7 +77,9 @@ export function buildEpub(job: PrintJob, deps: EpubDeps): Uint8Array {
   const addPage = (path: string, name: string, body: string, props = '') => { spine.push(add(path, page(name, body), 'application/xhtml+xml', props)); };
 
   // Fonts used by the book
-  const families = [...new Set([L.fonts.arabic, L.fonts.latin, ...Object.values(L.styles).map((s) => s?.font ?? '')].filter(Boolean))];
+  const adlam = job.settings.languages.some((x) => scriptOf(x.code) === 'Adlm');
+  const families = [...new Set([L.fonts.arabic, L.fonts.latin, ...Object.values(L.styles).map((s) => s?.font ?? ''),
+    adlam ? 'Noto Sans Adlam' : ''].filter(Boolean))];
   const fontFiles: FontFile[] = [];
   for (const fam of families) {
     const imported = job.fonts.filter((f: FontFaceInfo) => f.family.toLowerCase() === fam.toLowerCase() && f.embeddable);
@@ -92,9 +96,10 @@ export function buildEpub(job: PrintJob, deps: EpubDeps): Uint8Array {
   }).join('\n');
   const stack = (f: string, fb: string) => `'${f}', ${fb}`;
   add('style.css', `${fontCss}
-body.lx-book { font-family: ${stack(L.fonts.arabic, `'Amiri', ${stack(L.fonts.latin, "'Noto Serif', serif")}`)}; line-height: ${L.lineHeight}; margin: 0 4%; color: #111; }
+body.lx-book { font-family: ${stack(L.fonts.arabic, `'Amiri', ${stack(L.fonts.latin, "'Noto Serif', 'Noto Sans Adlam', serif")}`)}; line-height: ${L.lineHeight}; margin: 0 4%; color: #111; }
 [lang=fr], [lang=en], [lang=ff], [lang=es], [lang=de], [lang=it], [lang=tr], [lang=ru], [dir=ltr] { font-family: ${stack(L.fonts.latin, "'Noto Serif', serif")}; }
-[lang=ar], [lang=fa], [lang=ur] { font-family: ${stack(L.fonts.arabic, 'serif')}; }
+[lang=ar], [lang=fa], [lang=ur], [lang="ff-Arab"] { font-family: ${stack(L.fonts.arabic, 'serif')}; }
+[lang="ff-Adlm"] { font-family: 'Noto Sans Adlam', ${stack(L.fonts.latin, 'serif')}; }
 .lx-entry { margin: 0 0 .5em; padding-inline-start: ${L.hangingIndent}em; text-indent: -${L.hangingIndent}em; }
 .lx-hw { font-weight: bold; color: ${L.styles.headword?.color ?? 'inherit'}; }
 .lx-hom, .lx-fnref { font-size: .65em; vertical-align: super; line-height: 0; text-decoration: none; }

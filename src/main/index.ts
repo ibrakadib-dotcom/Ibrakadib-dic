@@ -122,6 +122,7 @@ function buildNativeMenu(): void {
       { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }, { type: 'separator' },
       { label: 'Find and Replace…', click: cmd('edit.replace') },
       { label: 'Edit a Field in Many Entries…', click: cmd('edit.bulkField') },
+      { label: 'Change Script (Latin ⇄ Adlam)…', click: cmd('edit.bulkScript') },
       { label: 'Entry History…', accelerator: 'Cmd+Shift+H', click: cmd('entry.history') },
     ] },
     { label: 'AI', submenu: [

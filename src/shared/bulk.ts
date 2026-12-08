@@ -2,7 +2,8 @@
  * Bulk editing of many entries at once (pure functions, used by the
  * "Find & replace" and "Edit a field" dialogs and covered by unit tests).
  */
-import type { EntryDoc, EntryStatus, FieldDef } from './types';
+import { newId, type EntryDoc, type EntryStatus, type FieldDef } from './types';
+import { adlamToLatin, latinToAdlam } from './lang/adlam';
 
 // ───────────────────────── find & replace ─────────────────────────
 
@@ -146,4 +147,105 @@ export function setFieldInEntry(doc: EntryDoc, spec: SetFieldSpec, fields: Field
     return { ...s, fields: f };
   });
   return changed ? { ...doc, senses } : null;
+}
+
+// ───────────────────────── change script (Latin ⇄ Adlam) ─────────────────────────
+
+/**
+ * Where a text lives: 'headword', 'tr:<lang>' (the translations of every
+ * sense), 'ex:<lang>' (every example) or 'field:<key>' (a text field).
+ */
+export type ScriptSlot = string;
+
+export interface ConvertSpec {
+  from: ScriptSlot;
+  to: ScriptSlot;
+  direction: 'toAdlam' | 'toLatin';
+  /** Do not overwrite text that is already there. */
+  onlyEmpty: boolean;
+}
+
+const slotLevel = (slot: ScriptSlot, fields: FieldDef[]): 'entry' | 'sense' | 'example' =>
+  slot === 'headword' ? 'entry'
+    : slot.startsWith('tr:') ? 'sense'
+      : slot.startsWith('ex:') ? 'example'
+        : fields.find((f) => f.key === slot.slice(6))?.level === 'sense' ? 'sense' : 'entry';
+
+/** Whether text can go from one slot to the other (examples only to examples). */
+export function canConvert(spec: Pick<ConvertSpec, 'from' | 'to'>, fields: FieldDef[]): boolean {
+  if (spec.from === spec.to) return false;
+  const a = slotLevel(spec.from, fields);
+  const b = slotLevel(spec.to, fields);
+  return (a === 'example') === (b === 'example');
+}
+
+/**
+ * Write a text in the other script: from one slot of an entry into another
+ * (e.g. Fula translations in Latin → the Adlam translations), letter by letter
+ * with latinToAdlam / adlamToLatin. Returns the new entry (null when nothing
+ * changes) and what changed, for the preview.
+ */
+export function convertScriptInEntry(
+  doc: EntryDoc, spec: ConvertSpec, fields: FieldDef[],
+  convert: (s: string, dir: ConvertSpec['direction']) => string = (s, dir) => (dir === 'toAdlam' ? latinToAdlam(s) : adlamToLatin(s)),
+): { doc: EntryDoc | null; hits: Hit[] } {
+  if (!canConvert(spec, fields)) return { doc: null, hits: [] };
+  const hits: Hit[] = [];
+  const next: EntryDoc = structuredClone(doc);
+  const conv = (s: string) => convert(s, spec.direction);
+  const hit = (where: string, before: string, after: string) => hits.push({ entryId: doc.id, headword: doc.headword, where, before, after });
+  const fieldKey = (slot: string) => slot.slice(6);
+
+  // Examples: text of one language → another language of the same example.
+  if (spec.from.startsWith('ex:')) {
+    const [a, b] = [spec.from.slice(3), spec.to.slice(3)];
+    next.senses.forEach((s, si) => s.examples.forEach((x) => {
+      const src = x.texts[a]?.trim();
+      if (!src) return;
+      const cur = x.texts[b] ?? '';
+      const out = conv(src);
+      if (cur === out || (spec.onlyEmpty && cur.trim())) return;
+      x.texts[b] = out;
+      hit(`example:${b}#${si + 1}`, cur || src, out);
+    }));
+    return { doc: hits.length ? next : null, hits };
+  }
+
+  const read = (slot: string, sense: EntryDoc['senses'][number] | null): string[] => {
+    if (slot === 'headword') return [next.headword];
+    if (slot.startsWith('tr:')) return (sense?.translations ?? []).filter((t) => t.lang === slot.slice(3)).map((t) => t.text);
+    return [(sense ? sense.fields : next.fields)[fieldKey(slot)] ?? ''];
+  };
+  const write = (slot: string, sense: EntryDoc['senses'][number] | null, values: string[], where: string) => {
+    const cur = read(slot, sense).filter((v) => v.trim());
+    if (spec.onlyEmpty && cur.length) return;
+    if (cur.join('\n') === values.join('\n')) return;
+    hit(where, cur.join(' / ') || read(spec.from, sense).join(' / ') || next.headword, values.join(' / '));
+    if (slot === 'headword') { next.headword = values[0]; return; }
+    if (slot.startsWith('tr:') && sense) {
+      const lang = slot.slice(3);
+      const old = sense.translations.filter((t) => t.lang === lang);
+      const others = sense.translations.filter((t) => t.lang !== lang);
+      sense.translations = [...others, ...values.map((text, i) => ({ id: old[i]?.id ?? newId(), lang, text }))];
+      return;
+    }
+    const rec = sense ? sense.fields : next.fields;
+    rec[fieldKey(slot)] = values.join(' / ');
+  };
+
+  const fromLevel = slotLevel(spec.from, fields);
+  const toLevel = slotLevel(spec.to, fields);
+  const values = (sense: EntryDoc['senses'][number] | null) =>
+    read(spec.from, fromLevel === 'sense' ? sense ?? next.senses[0] ?? null : null).map((v) => v.trim()).filter(Boolean).map(conv);
+  if (toLevel === 'entry') {
+    const v = values(null);
+    if (v.length) write(spec.to, null, spec.to === 'headword' ? [v[0]] : v, spec.to === 'headword' ? 'headword' : `field:${fieldKey(spec.to)}`);
+  } else {
+    next.senses.forEach((s, si) => {
+      const v = values(s);
+      if (v.length) write(spec.to, s, v, spec.to.startsWith('tr:') ? `translation:${spec.to.slice(3)}#${si + 1}` : `field:${fieldKey(spec.to)}`);
+    });
+  }
+  if (next.headword.trim() === '') return { doc: null, hits: [] };
+  return { doc: hits.length ? next : null, hits };
 }
